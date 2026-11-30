@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { anonCall, getDeviceToken } from '../lib/device'
+import { anonCall, getDeviceToken, getStoredCompany, storeCompany, clearCompany } from '../lib/device'
 import { compressImage } from '../lib/images'
 import { CHECKS, PHOTOS, MODELS, DECLARATION, BUCKET } from '../lib/installFields'
 import PhotoField from '../components/PhotoField'
@@ -23,11 +23,15 @@ export default function InstallRegisterPage({ session }) {
   const user = session?.user || null // null = installer without a login (install is saved on this device)
   const anon = !user
   const uploadTokens = useRef({}) // anonymous uploads: path -> signed upload token
+  const [anonCompany, setAnonCompany] = useState(() => getStoredCompany()) // company access code, entered once on this device
+  const [codeInput, setCodeInput] = useState('')
+  const [codeError, setCodeError] = useState('')
+  const [codeBusy, setCodeBusy] = useState(false)
   const [form, setForm] = useState({
     install_date: today(),
     address: '',
     lead_engineer: user?.user_metadata?.full_name || '',
-    partner_contractor: user?.user_metadata?.company_name || '', // filled in from the account's company
+    partner_contractor: user?.user_metadata?.company_name || getStoredCompany()?.name || '', // from the account, or from the company code
     outdoor_serial: '',
     indoor_serial: '',
     model: '',
@@ -103,7 +107,7 @@ export default function InstallRegisterPage({ session }) {
       const token = (await supabase.auth.getSession()).data.session?.access_token
       const res = await fetch('/api/submit-installation', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(anon ? { 'x-device-token': getDeviceToken() || '' } : { Authorization: `Bearer ${token}` }) },
+        headers: { 'Content-Type': 'application/json', ...(anon ? { 'x-device-token': getDeviceToken() || '', 'x-company-code': anonCompany?.code || '' } : { Authorization: `Bearer ${token}` }) },
         body: JSON.stringify({
           id, ...form, checks, photos: photoPaths,
           engineer_signature_path: engPath, engineer_signed_on: engDate,
@@ -115,10 +119,41 @@ export default function InstallRegisterPage({ session }) {
       if (!res.ok) throw new Error(data.error || 'Erreur serveur')
       setResult({ id })
     } catch (err) {
+      if (anon && /Code entreprise/i.test(err.message || '')) { clearCompany(); setAnonCompany(null); setCodeError(err.message) }
       setError(err.message || 'Une erreur est survenue. Veuillez réessayer.')
     }
     setSubmitting(false)
     setProgress('')
+  }
+
+  async function checkCode(e) {
+    e.preventDefault()
+    setCodeError(''); setCodeBusy(true)
+    try {
+      const { company } = await anonCall({ action: 'check_code', code: codeInput })
+      storeCompany(codeInput.trim(), company)
+      setAnonCompany({ code: codeInput.trim(), name: company })
+      set('partner_contractor', company)
+    } catch (err) { setCodeError(err.message) }
+    setCodeBusy(false)
+  }
+
+  if (anon && !anonCompany) {
+    return (
+      <div className="min-h-screen bg-gray-50 safe-top safe-bottom flex items-center justify-center px-6">
+        <form onSubmit={checkCode} className="card max-w-sm w-full space-y-4">
+          <div>
+            <h1 className="font-bold text-brand-navy text-lg">Code entreprise</h1>
+            <p className="text-sm text-gray-500 mt-1">Saisissez le code fourni par Octopus Energy à votre entreprise pour enregistrer une installation. Il n'est demandé qu'une fois sur cet appareil.</p>
+          </div>
+          <input className="input-field font-mono tracking-widest text-center uppercase" placeholder="XXXXX-XXXXX" value={codeInput}
+            onChange={e => setCodeInput(e.target.value)} autoCapitalize="characters" autoComplete="off" required />
+          {codeError && <p className="text-sm text-red-600">{codeError}</p>}
+          <button type="submit" disabled={codeBusy} className="btn-primary">{codeBusy ? 'Vérification…' : 'Valider'}</button>
+          <button type="button" onClick={() => navigate('/')} className="w-full text-center text-gray-400 text-sm">Retour</button>
+        </form>
+      </div>
+    )
   }
 
   if (result) {
@@ -180,7 +215,8 @@ export default function InstallRegisterPage({ session }) {
           <div><label className="form-label">Ingénieur responsable<span className="text-red-400 ml-1">*</span></label>
             <input className="input-field" value={form.lead_engineer} onChange={e => set('lead_engineer', e.target.value)} required /></div>
           <div><label className="form-label">Partenaire / entreprise</label>
-            <input className={`input-field ${user?.user_metadata?.company_name ? 'bg-gray-50' : ''}`} value={form.partner_contractor} readOnly={!!user?.user_metadata?.company_name} required={anon} onChange={e => set('partner_contractor', e.target.value)} /></div>
+            <input className={`input-field ${user?.user_metadata?.company_name || anonCompany ? 'bg-gray-50' : ''}`} value={anonCompany ? anonCompany.name : form.partner_contractor} readOnly={!!user?.user_metadata?.company_name || !!anonCompany} required={anon} onChange={e => set('partner_contractor', e.target.value)} />
+            {anonCompany && <button type="button" onClick={() => { clearCompany(); setAnonCompany(null); setCodeInput('') }} className="text-xs text-brand-purple mt-1">Changer de code entreprise</button>}</div>
           {user?.email && <p className="text-xs text-gray-400 -mt-2">Enregistré par {user.user_metadata?.full_name ? `${user.user_metadata.full_name} · ` : ''}{user.email}</p>}
           <div><label className="form-label">Modèle<span className="text-red-400 ml-1">*</span></label>
             <select className="input-field" value={form.model} onChange={e => set('model', e.target.value)} required>

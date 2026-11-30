@@ -5,6 +5,7 @@
 // Photos/signatures are uploaded by the browser first; this endpoint only accepts paths inside the right folder.
 import { supabase, getCaller } from './_auth.js'
 import { deviceHash, ipHash } from './_device.js'
+import { resolveCode } from './_company-code.js'
 
 const MODELS = ['Cosy 6', 'Cosy 9', 'Cosy 12']
 const CHECK_KEYS = ['clearances', 'secured', 'insulation', 'condensate', 'flushed', 'hub_online', 'weather_comp', 'app_connected', 'app_understood']
@@ -23,20 +24,28 @@ export default async function handler(req, res) {
     const b = req.body || {}
     const uid = caller?.user.id || null
 
+    // Installers without a login must present their company's access code; the company comes from the code, not the form
+    let anonCompany = null
+    if (anon) {
+      const r = await resolveCode(req.headers['x-company-code'] || b.company_code, anon.ih)
+      if (r.error) return res.status(r.status).json({ error: r.error })
+      anonCompany = r.company
+    }
+
     if (!UUID.test(b.id || '')) return res.status(400).json({ error: 'Identifiant invalide' })
     const base = caller ? `${uid}/${b.id}/` : `anon/${b.id}/`
 
     const inst = {
       id: b.id,
       user_id: uid,
-      company_id: caller?.companyId || null,
+      company_id: caller?.companyId || anonCompany?.id || null,
       user_email: caller?.user.email || null,
       anon_token_hash: anon?.dh || null,
       ip_hash: anon?.ih || null,
       install_date: DATE.test(b.install_date || '') ? b.install_date : null,
       address: str(b.address, 500),
       lead_engineer: str(b.lead_engineer),
-      partner_contractor: str(b.partner_contractor) || null,
+      partner_contractor: anonCompany ? anonCompany.name : (str(b.partner_contractor) || null),
       model: str(b.model),
       outdoor_serial: str(b.outdoor_serial),
       indoor_serial: str(b.indoor_serial) || null,

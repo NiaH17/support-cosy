@@ -63,6 +63,14 @@ export default function UsersTab({ currentUserId }) {
       setNewCompany('')
     } catch (err) { setError(err.message) }
   }
+  async function renewCode(c) {
+    if (!window.confirm(`Create a new code for ${c.name}? The old code stops working straight away, so send the new one to their installers.`)) return
+    setError('')
+    try {
+      const r = await call({ action: 'new_company_code', company_id: c.id })
+      setCompanies(cs => cs.map(x => x.id === c.id ? r.company : x))
+    } catch (err) { setError(err.message) }
+  }
   async function changeRole(u, role) {
     setError(''); setNotice('')
     try {
@@ -128,6 +136,25 @@ export default function UsersTab({ currentUserId }) {
         <p className="text-[11px] text-gray-400">If the email already has an Octo Assist account, this adds Support Cosy access and leaves the password as it is.</p>
         <button type="submit" disabled={saving} className="btn-primary text-sm">{saving ? 'Saving…' : 'Create user'}</button>
       </form>
+
+      {companies.length > 0 && (
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-4 space-y-2">
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Company codes (for installers without a login)</p>
+          <p className="text-[11px] text-gray-400">Give a company's installers its code. They enter it once on their phone before registering an install. Renew it if it leaks.</p>
+          {companies.map(c => (
+            <div key={c.id} className="flex items-center justify-between gap-2 py-1.5 border-t border-gray-50">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-brand-navy truncate">{c.name}</p>
+                <p className="text-sm font-mono text-gray-600">{c.access_code || '—'}</p>
+              </div>
+              <div className="flex gap-3 flex-shrink-0">
+                <button onClick={() => navigator.clipboard?.writeText(c.access_code || '')} className="text-xs font-semibold text-brand-purple">Copy</button>
+                <button onClick={() => renewCode(c)} className="text-xs font-semibold text-red-600">New code</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div>
         <p className="text-xs text-gray-400 mb-2">{users.length} user{users.length === 1 ? '' : 's'} with Support Cosy access</p>

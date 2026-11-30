@@ -15,13 +15,21 @@ export function getDeviceToken() {
   }
 }
 
+// Company access code (entered once, kept on the device). The server re-checks it on every registration.
+const CODE_KEY = 'sc_company_code'
+export function getStoredCompany() {
+  try { const v = JSON.parse(localStorage.getItem(CODE_KEY) || 'null'); return v?.code && v?.name ? v : null } catch { return null }
+}
+export function storeCompany(code, name) { try { localStorage.setItem(CODE_KEY, JSON.stringify({ code, name })) } catch { /* private mode */ } }
+export function clearCompany() { try { localStorage.removeItem(CODE_KEY) } catch { /* ignore */ } }
+
 export async function anonCall(body) {
   const token = getDeviceToken()
   if (!token) throw new Error("Impossible d'enregistrer sur cet appareil (navigation privée ?)")
   const res = await fetch('/api/anon-installs', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...body, token }),
+    body: JSON.stringify({ code: getStoredCompany()?.code, ...body, token }),
   })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(data.error || 'Erreur serveur')

@@ -1,10 +1,12 @@
 // POST /api/anon-installs   (no login: the caller is identified only by a secret device token)
 // Actions:
-//   upload_urls  -> signed upload URLs so the browser can send photos/signatures for a new install (anon/<install id>/...)
+//   check_code   -> checks a company access code and returns the company name
+//   upload_urls  -> (needs a valid company code) signed upload URLs so the browser can send photos/signatures for a new install (anon/<install id>/...)
 //   list         -> the installs registered from this device
 //   urls         -> signed read URLs for one of this device's installs (photos and signatures, for display and the PDF copy)
 import { supabase } from './_auth.js'
 import { deviceHash, ipHash } from './_device.js'
+import { resolveCode } from './_company-code.js'
 
 const BUCKET = 'install-photos'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -20,18 +22,26 @@ export default async function handler(req, res) {
     if (!dh) return res.status(401).json({ error: 'Appareil non reconnu' })
     const { action } = req.body || {}
 
+    if (action === 'check_code') {
+      const r = await resolveCode(req.body.code, ipHash(req))
+      if (r.error) return res.status(r.status).json({ error: r.error })
+      return res.status(200).json({ company: r.company.name })
+    }
+
     if (action === 'upload_urls') {
       const { install_id, files } = req.body
+      const codeCheck = await resolveCode(req.body.code, ipHash(req))
+      if (codeCheck.error) return res.status(codeCheck.status).json({ error: codeCheck.error })
       if (!UUID.test(install_id || '')) return res.status(400).json({ error: 'Identifiant invalide' })
       if (!Array.isArray(files) || files.length === 0 || files.length > MAX_FILES || !files.every(f => typeof f === 'string' && FILE.test(f))) {
         return res.status(400).json({ error: 'Fichiers invalides' })
       }
-      // Rate limit: 5 new registrations per hour and 15 per day per IP address (hashed)
+      // Rate limit: 5 new registrations per hour and 15 per day per IP address (hashed). Failed code attempts are not counted here.
       const ih = ipHash(req)
       const now = Date.now()
       const [{ count: hour }, { count: day }] = await Promise.all([
-        supabase.from('fr_anon_uploads').select('id', { count: 'exact', head: true }).eq('ip_hash', ih).gte('created_at', new Date(now - 3600 * 1000).toISOString()),
-        supabase.from('fr_anon_uploads').select('id', { count: 'exact', head: true }).eq('ip_hash', ih).gte('created_at', new Date(now - 86400 * 1000).toISOString()),
+        supabase.from('fr_anon_uploads').select('id', { count: 'exact', head: true }).eq('ip_hash', ih).not('install_id', 'is', null).gte('created_at', new Date(now - 3600 * 1000).toISOString()),
+        supabase.from('fr_anon_uploads').select('id', { count: 'exact', head: true }).eq('ip_hash', ih).not('install_id', 'is', null).gte('created_at', new Date(now - 86400 * 1000).toISOString()),
       ])
       if ((hour || 0) >= 5 || (day || 0) >= 15) return res.status(429).json({ error: 'Trop de demandes, réessayez plus tard' })
       // The same install id can ask again (retry after a dropped connection) without using up the limit

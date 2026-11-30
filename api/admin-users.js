@@ -1,7 +1,9 @@
 // POST /api/admin-users   (admins only)
-// Actions: list | create | create_company | set_company | set_role | set_password | remove_access
+// Actions: list | create | create_company | new_company_code | set_company | set_role | set_password | remove_access
 // Manages the accounts that can use Support Cosy: French partners and UK support. This endpoint can never grant UK admin.
+import crypto from 'node:crypto'
 import { supabase, getCaller } from './_auth.js'
+import { formatCode } from './_company-code.js'
 
 const APP = 'support_cosy'
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -18,8 +20,9 @@ async function findByEmail(email) {
 }
 const withApp = u => Array.from(new Set([...(u.app_metadata?.apps || []), APP]))
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const newCode = () => formatCode(crypto.randomBytes(5).toString('hex'))
 async function loadCompanies() {
-  const { data, error } = await supabase.from('fr_companies').select('id, name').order('name')
+  const { data, error } = await supabase.from('fr_companies').select('id, name, access_code').order('name')
   if (error) throw error
   return data || []
 }
@@ -62,11 +65,20 @@ export default async function handler(req, res) {
     if (action === 'create_company') {
       const name = String(req.body.name || '').trim().slice(0, 120)
       if (!name) return res.status(400).json({ error: 'Company name required' })
-      const { data, error } = await supabase.from('fr_companies').insert({ name }).select('id, name').single()
+      const { data, error } = await supabase.from('fr_companies').insert({ name, access_code: newCode() }).select('id, name, access_code').single()
       if (error) {
         if (error.code === '23505') return res.status(409).json({ error: 'A company with that name already exists' })
         throw error
       }
+      return res.status(200).json({ success: true, company: data })
+    }
+
+    if (action === 'new_company_code') {
+      if (!UUID.test(req.body.company_id || '')) return res.status(400).json({ error: 'Invalid company' })
+      const { data, error } = await supabase.from('fr_companies').update({ access_code: newCode() })
+        .eq('id', req.body.company_id).select('id, name, access_code').maybeSingle()
+      if (error) throw error
+      if (!data) return res.status(404).json({ error: 'Company not found' })
       return res.status(200).json({ success: true, company: data })
     }
 
