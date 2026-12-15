@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { CHECKS } from '../../lib/installFields'
+import { OUTCOMES, OUTCOME_ORDER, summariseAudit } from '../../lib/audit'
 
 const ISSUE_LABELS = {
   electrical: 'Electrical problem', mechanical: 'Mechanical problem',
@@ -68,6 +69,24 @@ function BarList({ rows, total, color = 'bg-brand-purple' }) {
   )
 }
 
+// Colour-coded number card for the audit summary. tone: key of OUTCOMES or one of 'navy' | 'orange' | 'red' | 'green'
+const TONES = {
+  navy: 'bg-white border-gray-200 text-brand-navy',
+  orange: 'bg-orange-50 border-orange-200 text-orange-800',
+  red: 'bg-red-50 border-red-200 text-red-800',
+  green: 'bg-green-50 border-green-200 text-green-800',
+  ...Object.fromEntries(Object.entries(OUTCOMES).map(([k, v]) => [k, v.card])),
+}
+function AuditStat({ label, value, tone = 'navy', sub }) {
+  return (
+    <div className={`rounded-2xl border px-4 py-3 ${TONES[tone]}`}>
+      <p className="text-2xl font-bold leading-tight">{value}</p>
+      <p className="text-xs mt-0.5 opacity-80">{label}</p>
+      {sub && <p className="text-[11px] mt-0.5 opacity-60">{sub}</p>}
+    </div>
+  )
+}
+
 function Section({ title, children }) {
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-4">
@@ -80,11 +99,45 @@ function Section({ title, children }) {
 export default function ReportingTab({ requests }) {
   const [range, setRange] = useState('30')
   const [installs, setInstalls] = useState([])
+  const [audits, setAudits] = useState([])
+  const [auditCompany, setAuditCompany] = useState('all')
+  const [auditOutcome, setAuditOutcome] = useState('all')
 
   useEffect(() => {
     supabase.from('fr_installations').select('id, install_date, model, partner_contractor, user_email, checks')
       .then(({ data }) => setInstalls(data || []))
+    supabase.from('fr_audits').select('*, fr_audit_findings(*)')
+      .then(({ data }) => setAudits(data || []))
   }, [])
+
+  // Audit statistics follow the date range above, and can also be narrowed by company and outcome
+  const audit = useMemo(() => {
+    const now = new Date()
+    const byInstall = Object.fromEntries(installs.map(i => [i.id, i]))
+    const withCompany = audits.map(a => {
+      const i = a.install_id ? byInstall[a.install_id] : null
+      return { a, company: (i?.partner_contractor || '').trim() || i?.user_email || 'Unlinked' }
+    })
+    const companies = Array.from(new Set(withCompany.map(x => x.company))).sort((x, y) => x.localeCompare(y))
+    const from = range === 'all' ? null : startOfDay(new Date(now.getTime() - (Number(range) - 1) * DAY))
+    const rows = withCompany.filter(({ a, company }) => {
+      if (from && new Date(a.audit_date) < from) return false
+      if (auditCompany !== 'all' && company !== auditCompany) return false
+      if (auditOutcome !== 'all' && a.outcome !== auditOutcome) return false
+      return true
+    })
+    const counts = { pass: 0, advisory: 0, fail: 0, safety_fail: 0 }
+    let outstandingReports = 0, openFindings = 0, openMandatory = 0, overdue = 0
+    rows.forEach(({ a }) => {
+      counts[a.outcome]++
+      const s = summariseAudit(a, a.fr_audit_findings || [], now)
+      if (s.hasOutstanding) outstandingReports++
+      openFindings += s.openFindings
+      openMandatory += s.mandatoryOpen
+      overdue += s.overdue
+    })
+    return { total: rows.length, counts, outstandingReports, openFindings, openMandatory, overdue, companies }
+  }, [audits, installs, range, auditCompany, auditOutcome])
 
   const data = useMemo(() => {
     const now = new Date()
@@ -197,6 +250,30 @@ export default function ReportingTab({ requests }) {
         <Stat label="Installs registered" value={data.installTotal} sub={data.incomplete ? `${data.incomplete} with unticked checks` : undefined} />
         <Stat label="Requests per 10 installs" value={data.installTotal ? ((data.total / data.installTotal) * 10).toFixed(1) : '—'} />
       </div>
+
+      <Section title="Install audits">
+        <div className="grid grid-cols-2 gap-2 mb-3">
+          <select className="input-field text-sm" value={auditCompany} onChange={e => setAuditCompany(e.target.value)}>
+            <option value="all">All companies</option>
+            {audit.companies.map(c => <option key={c} value={c}>{c}</option>)}
+          </select>
+          <select className="input-field text-sm" value={auditOutcome} onChange={e => setAuditOutcome(e.target.value)}>
+            <option value="all">All outcomes</option>
+            {OUTCOME_ORDER.map(o => <option key={o} value={o}>{OUTCOMES[o].label}</option>)}
+          </select>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <AuditStat label="Audits conducted" value={audit.total} />
+          <AuditStat label="Pass reports" value={audit.counts.pass} tone="pass" />
+          <AuditStat label="Advisory reports" value={audit.counts.advisory} tone="advisory" />
+          <AuditStat label="Fail reports" value={audit.counts.fail} tone="fail" />
+          <AuditStat label="Safety Fail reports" value={audit.counts.safety_fail} tone="safety_fail" />
+          <AuditStat label="Reports with outstanding rectifications" value={audit.outstandingReports} tone={audit.outstandingReports ? 'orange' : 'green'} />
+          <AuditStat label="Outstanding findings" value={audit.openFindings} tone={audit.openFindings ? 'orange' : 'green'} sub={`${audit.openMandatory} mandatory · ${audit.openFindings - audit.openMandatory} advisory`} />
+          <AuditStat label="Overdue mandatory rectifications" value={audit.overdue} tone={audit.overdue ? 'red' : 'green'} />
+        </div>
+        <p className="text-[11px] text-gray-400 mt-3">Follows the period selected above (by audit date). Overdue = a mandatory finding past its due date and not yet marked rectified.</p>
+      </Section>
 
       <Section title={`Requests per ${data.unit}`}>
         {data.total === 0 ? (
