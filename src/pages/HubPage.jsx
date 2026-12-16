@@ -61,9 +61,9 @@ export default function HubPage({ session }) {
     },
     {
       id: 'enregistrer-installation',
-      route: '/installations/nouvelle',
-      label: 'Enregistrer une installation',
-      subtitle: 'Registre fabricant : numéros de série, photos, signatures',
+      route: '/chantier',
+      label: 'Enregistrer un chantier',
+      subtitle: 'Installation ou intervention après-vente',
       bg: 'bg-green-50', color: 'text-brand-green',
       icon: <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-3-3v6m9-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>,
     },

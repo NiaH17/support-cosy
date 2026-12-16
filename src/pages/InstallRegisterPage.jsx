@@ -192,7 +192,7 @@ export default function InstallRegisterPage({ session }) {
     <div className="min-h-screen bg-gray-50 safe-top safe-bottom">
       <div className="bg-brand-navy px-6 pt-6 pb-4 sticky top-0 z-10">
         <div className="flex items-center gap-3">
-          <button onClick={() => navigate('/')} className="text-white/70">
+          <button onClick={() => navigate('/chantier')} className="text-white/70">
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
           </button>
           <div>

@@ -6,6 +6,7 @@ import LoginPage from './pages/LoginPage'
 import HubPage from './pages/HubPage'
 import TroubleshootingPage from './pages/TroubleshootingPage'
 import InfoPage from './pages/InfoPage'
+import JobTypePage from './pages/JobTypePage'
 import FanTestPage from './pages/FanTestPage'
 import InverterTestPage from './pages/InverterTestPage'
 import SupportPage from './pages/SupportPage'
@@ -86,6 +87,7 @@ export default function App() {
         <Route path="/mot-de-passe" element={
           <ProtectedRoute session={session}><ChangePasswordPage /></ProtectedRoute>
         } />
+        <Route path="/chantier" element={<JobTypePage />} />
         <Route path="/installations/nouvelle" element={<InstallRegisterPage session={session} />} />
         <Route path="/installations" element={<MyInstallsPage session={session} />} />
         <Route path="/admin" element={
