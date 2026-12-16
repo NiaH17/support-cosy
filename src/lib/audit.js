@@ -32,3 +32,57 @@ export function summariseAudit(audit, findings = [], now = new Date()) {
     completedAt,
   }
 }
+
+// ── Dashboard rows ──────────────────────────────────────────────────────────
+// One row per registered install (with its newest audit, if any), plus any audit not yet linked to an install.
+export function buildRows(installs = [], audits = [], now = new Date()) {
+  const latest = {}
+  const sorted = [...audits].sort((a, b) => String(b.audit_date).localeCompare(String(a.audit_date)) || String(b.created_at).localeCompare(String(a.created_at)))
+  sorted.forEach(a => { if (a.install_id && !latest[a.install_id]) latest[a.install_id] = a })
+  const make = (i, a) => ({
+    key: i ? i.id : `audit-${a.id}`,
+    install: i,
+    audit: a || null,
+    sum: a ? summariseAudit(a, a.fr_audit_findings || [], now) : null,
+    company: (i?.partner_contractor || '').trim() || i?.user_email || 'Unlinked',
+  })
+  return [
+    ...installs.map(i => make(i, latest[i.id])),
+    ...sorted.filter(a => !a.install_id).map(a => make(null, a)),
+  ]
+}
+
+export const STAGES = [
+  ['all', 'All'],
+  ['not_audited', 'Awaiting audit'],
+  ['unsent', 'Report not sent'],
+  ['outstanding', 'Rectifications outstanding'],
+  ['overdue', 'Overdue'],
+  ['completed', 'Rectifications completed'],
+]
+
+export function matchesStage(r, stage) {
+  const s = r.sum
+  switch (stage) {
+    case 'not_audited': return !r.audit
+    case 'unsent': return !!(s && s.needsRectification && !s.sentAt)
+    case 'outstanding': return !!(s && s.hasOutstanding)
+    case 'overdue': return !!(s && s.overdue > 0)
+    case 'completed': return !!(s && s.needsRectification && !s.hasOutstanding)
+    default: return true
+  }
+}
+
+export function filterRows(rows, { stage = 'all', outcome = 'all', company = 'all', query = '' } = {}) {
+  const q = query.trim().toLowerCase()
+  return rows.filter(r => {
+    if (company !== 'all' && r.company !== company) return false
+    if (outcome === 'none' ? !!r.audit : (outcome !== 'all' && r.audit?.outcome !== outcome)) return false
+    if (!matchesStage(r, stage)) return false
+    if (q) {
+      const hay = [r.install?.address, r.install?.outdoor_serial, r.install?.model, r.install?.customer_name, r.company, r.audit?.account_number, r.install?.kraken_account, r.audit?.auditor].join(' ').toLowerCase()
+      if (!hay.includes(q)) return false
+    }
+    return true
+  })
+}

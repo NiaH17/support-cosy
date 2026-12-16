@@ -5,6 +5,7 @@ import ReportingTab from '../components/admin/ReportingTab'
 import InstallationsTab from '../components/admin/InstallationsTab'
 import UsersTab from '../components/admin/UsersTab'
 import DashboardTab from '../components/admin/DashboardTab'
+import TabErrorBoundary from '../components/admin/TabErrorBoundary'
 import { supabase } from '../lib/supabase'
 import { isUkAdmin } from '../lib/roles'
 
@@ -327,11 +328,11 @@ export default function AdminPage({ session }) {
         </div>
         <div className="px-6 py-4 pb-12">
           {view === 'reports' && ukAdmin ? (
-            <ReportingTab requests={requests} />
+            <TabErrorBoundary><ReportingTab requests={requests} /></TabErrorBoundary>
           ) : view === 'installs' ? (
             <InstallationsTab />
           ) : view === 'dashboard' ? (
-            <DashboardTab />
+            <TabErrorBoundary><DashboardTab /></TabErrorBoundary>
           ) : view === 'users' && ukAdmin ? (
             <UsersTab currentUserId={session.user.id} />
           ) : loading ? (
