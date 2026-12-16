@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
-import { CHECKS } from '../../lib/installFields'
+import { fieldsFor } from '../../lib/installFields'
 import { OUTCOMES, OUTCOME_ORDER, summariseAudit } from '../../lib/audit'
 
 const ISSUE_LABELS = {
@@ -104,7 +104,7 @@ export default function ReportingTab({ requests }) {
   const [auditOutcome, setAuditOutcome] = useState('all')
 
   useEffect(() => {
-    supabase.from('fr_installations').select('id, install_date, model, partner_contractor, user_email, checks')
+    supabase.from('fr_installations').select('id, install_date, model, partner_contractor, user_email, checks, form_version')
       .then(({ data }) => setInstalls(data || []))
     supabase.from('fr_audits').select('*, fr_audit_findings(*)')
       .then(({ data }) => setAudits(data || []))
@@ -177,7 +177,7 @@ export default function ReportingTab({ requests }) {
     })
     const modelRows = Object.entries(byModel).map(([k, count]) => ({ key: k, label: k, count })).sort((a, b) => b.count - a.count)
     const partnerRows = Object.values(byPartner).sort((a, b) => b.count - a.count)
-    const incomplete = instInRange.filter(i => CHECKS.some(c => !i.checks?.[c.key])).length
+    const incomplete = instInRange.filter(i => fieldsFor(i).CHECKS.some(c => !i.checks?.[c.key])).length
 
     // By type
     const byType = {}

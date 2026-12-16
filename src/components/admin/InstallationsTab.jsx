@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import InstallDetail from '../InstallDetail'
-import { CHECKS, PHOTOS } from '../../lib/installFields'
+import { CHECKS, PHOTOS, fieldsFor } from '../../lib/installFields'
 
 const csvCell = v => `"${String(v ?? '').replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`
 
@@ -21,20 +21,21 @@ export default function InstallationsTab() {
       })
   }, [])
 
-  const unticked = i => CHECKS.filter(c => !i.checks?.[c.key]).length
+  const unticked = i => fieldsFor(i).CHECKS.filter(c => !i.checks?.[c.key]).length
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return installs
-    return installs.filter(i => [i.address, i.lead_engineer, i.partner_contractor, i.model, i.outdoor_serial, i.indoor_serial, i.hub_serial, i.user_email]
+    return installs.filter(i => [i.address, i.customer_name, i.kraken_account, i.lead_engineer, i.partner_contractor, i.model, i.outdoor_serial, i.indoor_serial, i.hub_serial, i.user_email]
       .some(v => (v || '').toLowerCase().includes(q)))
   }, [installs, query])
 
   function exportCsv() {
-    const head = ['Install date', 'Submitted at', 'Address', 'Lead engineer', 'Partner / contractor', 'Model', 'Outdoor serial', 'Indoor / cylinder serial', 'Hub serial / MAC', 'Submitted by', ...CHECKS.map(c => c.en), 'Photos']
+    const head = ['Install date', 'Submitted at', 'Address', 'Customer', 'Kraken account', 'Commissioning engineer', 'Company', 'Model', 'Cosy serial', 'Hot water cylinder serial', 'Cosy Hub EUI', 'Secondary pump', 'Submitted by', 'Form version', ...CHECKS.map(c => c.en), 'Photos']
     const rows = filtered.map(i => [
-      i.install_date, i.created_at, i.address, i.lead_engineer, i.partner_contractor, i.model, i.outdoor_serial, i.indoor_serial, i.hub_serial, i.user_email,
-      ...CHECKS.map(c => (i.checks?.[c.key] ? 'Yes' : 'No')),
+      i.install_date, i.created_at, i.address, i.customer_name, i.kraken_account, i.lead_engineer, i.partner_contractor, i.model, i.outdoor_serial, i.indoor_serial, i.hub_serial,
+      i.secondary_pump == null ? '' : (i.secondary_pump ? 'Yes' : 'No'), i.user_email, i.form_version || 1,
+      ...CHECKS.map(c => (i.checks?.[c.key] === undefined ? '' : i.checks[c.key] ? 'Yes' : 'No')), // blank = not asked on the form this install used
       PHOTOS.reduce((n, p) => n + (i.photos?.[p.key]?.length || 0), 0),
     ])
     const csv = [head, ...rows].map(r => r.map(csvCell).join(',')).join('\n')

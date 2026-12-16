@@ -82,6 +82,7 @@ Current order:
 8. `20261124_anon_installs_and_push.sql` (installs without a login, phone push subscriptions)
 9. `20261130_company_codes.sql` (company access codes for installers without a login)
 10. `20261209_audits.sql` (install audits and findings, UK staff only)
+11. `20261216_install_form_v2.sql` (new install registration questions)
 
 Known gap: the live database also has tables and columns created earlier by hand that aren't in these files. These are `fr_support_messages`, the triage columns on `fr_support_requests`, `photo_urls`, `installation_company` and the `support-photos` bucket. Some of that SQL lives in the OctoAssist repo (`20260923_support_messages.sql`, `enable-realtime.sql`). Treat the live database as the source of truth, and add any new change as a new migration file.
 

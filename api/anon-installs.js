@@ -10,10 +10,10 @@ import { resolveCode } from './_company-code.js'
 
 const BUCKET = 'install-photos'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const PHOTO_KEYS = ['unit_area', 'cylinder', 'prv', 'dist_board', 'hub_wiring', 'unit_terminations']
+const PHOTO_KEYS = ['unit_area', 'cylinder', 'pipework', 'prv', 'condensate_termination', 'supply_breaker', 'hub_breaker', 'hub_wiring', 'supply_modbus', 'contactor']
 const FILE = new RegExp(`^((${PHOTO_KEYS.join('|')})-[1-3]\\.jpg|signature-(engineer|customer)\\.png)$`)
 const MAX_FILES = 22
-const COLUMNS = 'id, created_at, install_date, address, lead_engineer, partner_contractor, model, outdoor_serial, indoor_serial, hub_serial, checks, photos, engineer_signature_path, engineer_signed_on, customer_signature_path, customer_signed_on, declaration_accepted'
+const COLUMNS = 'id, created_at, install_date, address, lead_engineer, partner_contractor, model, outdoor_serial, indoor_serial, hub_serial, form_version, customer_name, kraken_account, secondary_pump, checks, photos, engineer_signature_path, engineer_signed_on, customer_signature_path, customer_signed_on, declaration_accepted'
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })

@@ -30,6 +30,9 @@ export default function InstallRegisterPage({ session }) {
   const [form, setForm] = useState({
     install_date: today(),
     address: '',
+    customer_name: '',
+    kraken_account: '',
+    secondary_pump: '',   // 'yes' | 'no'
     lead_engineer: user?.user_metadata?.full_name || '',
     partner_contractor: user?.user_metadata?.company_name || getStoredCompany()?.name || '', // from the account, or from the company code
     outdoor_serial: '',
@@ -63,10 +66,11 @@ export default function InstallRegisterPage({ session }) {
     e.preventDefault()
     setError('')
     const missing = []
-    if (!form.address.trim() || !form.lead_engineer.trim() || !form.model || !form.outdoor_serial.trim() || !form.hub_serial.trim()) {
-      missing.push('les informations obligatoires (adresse, ingénieur, modèle, numéros de série)')
+    if (!form.address.trim() || !form.customer_name.trim() || !form.kraken_account.trim() || !form.lead_engineer.trim() || !form.model
+        || !form.outdoor_serial.trim() || !form.indoor_serial.trim() || !form.hub_serial.trim() || !form.secondary_pump) {
+      missing.push('les informations obligatoires (adresse, nom du client, n° de compte Kraken, ingénieur, modèle, numéros de série, pompe secondaire)')
     }
-    const missingPhotos = PHOTOS.filter(p => photos[p.key].length === 0)
+    const missingPhotos = PHOTOS.filter(p => p.required !== false && photos[p.key].length === 0)
     if (missingPhotos.length) missing.push(`${missingPhotos.length} photo(s) manquante(s)`)
     if (!engSig || !custSig) missing.push('les deux signatures')
     if (anon && !form.partner_contractor.trim()) missing.push("le nom de l'entreprise")
@@ -212,9 +216,13 @@ export default function InstallRegisterPage({ session }) {
             <input type="date" className="input-field" value={form.install_date} onChange={e => set('install_date', e.target.value)} required /></div>
           <div><label className="form-label">Adresse<span className="text-red-400 ml-1">*</span></label>
             <textarea className="input-field" rows={2} value={form.address} onChange={e => set('address', e.target.value)} required /></div>
-          <div><label className="form-label">Ingénieur responsable<span className="text-red-400 ml-1">*</span></label>
+          <div><label className="form-label">Nom du client<span className="text-red-400 ml-1">*</span></label>
+            <input className="input-field" value={form.customer_name} onChange={e => set('customer_name', e.target.value)} required /></div>
+          <div><label className="form-label">N° de compte Kraken<span className="text-red-400 ml-1">*</span></label>
+            <input className="input-field" placeholder="A-XXXXXXXX" value={form.kraken_account} onChange={e => set('kraken_account', e.target.value)} required /></div>
+          <div><label className="form-label">Ingénieur de mise en service<span className="text-red-400 ml-1">*</span></label>
             <input className="input-field" value={form.lead_engineer} onChange={e => set('lead_engineer', e.target.value)} required /></div>
-          <div><label className="form-label">Partenaire / entreprise</label>
+          <div><label className="form-label">Entreprise<span className="text-red-400 ml-1">*</span></label>
             <input className={`input-field ${user?.user_metadata?.company_name || anonCompany ? 'bg-gray-50' : ''}`} value={anonCompany ? anonCompany.name : form.partner_contractor} readOnly={!!user?.user_metadata?.company_name || !!anonCompany} required={anon} onChange={e => set('partner_contractor', e.target.value)} />
             {anonCompany && <button type="button" onClick={() => { clearCompany(); setAnonCompany(null); setCodeInput('') }} className="text-xs text-brand-purple mt-1">Changer de code entreprise</button>}</div>
           {user?.email && <p className="text-xs text-gray-400 -mt-2">Enregistré par {user.user_metadata?.full_name ? `${user.user_metadata.full_name} · ` : ''}{user.email}</p>}
@@ -223,26 +231,35 @@ export default function InstallRegisterPage({ session }) {
               <option value="">Sélectionner…</option>
               {MODELS.map(m => <option key={m} value={m}>{m}</option>)}
             </select></div>
-          <div><label className="form-label">N° de série de l'unité extérieure Cosy<span className="text-red-400 ml-1">*</span></label>
+          <div><label className="form-label">N° de série du Cosy<span className="text-red-400 ml-1">*</span></label>
             <input className="input-field" value={form.outdoor_serial} onChange={e => set('outdoor_serial', e.target.value)} required /></div>
-          <div><label className="form-label">N° de série de l'unité intérieure / du ballon</label>
-            <input className="input-field" value={form.indoor_serial} onChange={e => set('indoor_serial', e.target.value)} /></div>
-          <div><label className="form-label">Cosy Hub / passerelle — adresse MAC ou n° de série<span className="text-red-400 ml-1">*</span></label>
+          <div><label className="form-label">N° de série du ballon d'eau chaude sanitaire<span className="text-red-400 ml-1">*</span></label>
+            <input className="input-field" value={form.indoor_serial} onChange={e => set('indoor_serial', e.target.value)} required /></div>
+          <div><label className="form-label">EUI (indiqué sur le Cosy Hub)<span className="text-red-400 ml-1">*</span></label>
             <input className="input-field" value={form.hub_serial} onChange={e => set('hub_serial', e.target.value)} required /></div>
+          <div>
+            <label className="form-label">Une pompe de circulation secondaire a-t-elle été installée ?<span className="text-red-400 ml-1">*</span></label>
+            <div className="flex gap-2 mt-1">
+              {[['yes', 'Oui'], ['no', 'Non']].map(([v, l]) => (
+                <button key={v} type="button" onClick={() => set('secondary_pump', v)}
+                  className={`flex-1 py-2.5 rounded-xl border text-sm font-semibold transition-colors ${form.secondary_pump === v ? 'bg-brand-purple/10 border-brand-purple text-brand-purple' : 'bg-white border-gray-200 text-gray-600'}`}>{l}</button>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div className="card space-y-3">
           <SectionTitle n={2}>Contrôles avant mise en service et installation</SectionTitle>
           <div className="divide-y divide-gray-100">{pre.map(checkRow)}</div>
           {PHOTOS.filter(p => p.section === 'pre').map(p => (
-            <PhotoField key={p.key} label={p.fr} required value={photos[p.key]} onChange={v => setPhotos(s => ({ ...s, [p.key]: v }))} />
+            <PhotoField key={p.key} label={p.fr} required={p.required !== false} value={photos[p.key]} onChange={v => setPhotos(s => ({ ...s, [p.key]: v }))} />
           ))}
         </div>
 
         <div className="card space-y-4">
           <SectionTitle n={3}>Électricité et isolation</SectionTitle>
           {PHOTOS.filter(p => p.section === 'elec').map(p => (
-            <PhotoField key={p.key} label={p.fr} required value={photos[p.key]} onChange={v => setPhotos(s => ({ ...s, [p.key]: v }))} />
+            <PhotoField key={p.key} label={p.fr} required={p.required !== false} value={photos[p.key]} onChange={v => setPhotos(s => ({ ...s, [p.key]: v }))} />
           ))}
         </div>
 

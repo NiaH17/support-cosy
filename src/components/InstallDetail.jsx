@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { CHECKS, PHOTOS, DECLARATION, BUCKET } from '../lib/installFields'
+import { fieldsFor, DECLARATION, BUCKET } from '../lib/installFields'
 import { anonCall } from '../lib/device'
 
 // Shows one install registration. lang 'fr' (installer) or 'en' (admin).
@@ -9,13 +9,14 @@ export default function InstallDetail({ install, lang = 'fr', autoPrint = false,
   const [ready, setReady] = useState(false)
   const L = lang === 'fr'
     ? { job: 'Chantier et équipement', checks: 'Contrôles', photos: 'Photos', sign: 'Signatures', date: 'Date', address: 'Adresse',
-        lead: 'Ingénieur responsable', partner: 'Partenaire / entreprise', model: 'Modèle', outdoor: 'N° de série unité extérieure',
-        indoor: 'N° de série unité intérieure / ballon', hub: 'Cosy Hub / MAC / n° de série', by: 'Envoyé par', on: 'Envoyé le',
+        lead: 'Ingénieur de mise en service', partner: 'Entreprise', model: 'Modèle', outdoor: 'N° de série unité extérieure',
+        indoor: "N° de série du ballon d'eau chaude", hub: 'EUI du Cosy Hub', customer: 'Nom du client', kraken: 'N° de compte Kraken', pump: 'Pompe secondaire installée', yesWord: 'Oui', noWord: 'Non', by: 'Envoyé par', on: 'Envoyé le',
         eng: "Ingénieur de mise en service", cust: 'Client', print: 'Télécharger la copie (PDF)', printHint: "Dans la fenêtre qui s'ouvre, choisissez « Enregistrer au format PDF ».", title: "Enregistrement d'installation Cosy", yes: 'Fait', no: 'Non coché', decl: 'Déclaration acceptée' }
     : { job: 'Job & asset details', checks: 'Checks', photos: 'Photos', sign: 'Signatures', date: 'Date', address: 'Address',
-        lead: 'Lead engineer', partner: 'Partner / contractor', model: 'Model', outdoor: 'Outdoor unit serial',
-        indoor: 'Indoor unit / cylinder serial', hub: 'Cosy Hub / MAC / serial', by: 'Submitted by', on: 'Submitted',
+        lead: 'Commissioning engineer', partner: 'Company', model: 'Model', outdoor: 'Outdoor unit serial',
+        indoor: 'Hot water cylinder serial', hub: 'Cosy Hub EUI', customer: 'Customer name', kraken: 'Kraken account number', pump: 'Secondary pump installed', yesWord: 'Yes', noWord: 'No', by: 'Submitted by', on: 'Submitted',
         eng: 'Commissioning engineer', cust: 'Customer', print: 'Download PDF copy', printHint: 'In the window that opens, choose "Save as PDF".', title: 'Cosy installation registration', yes: 'Done', no: 'Not ticked', decl: 'Declaration accepted' }
+  const { CHECKS, PHOTOS } = fieldsFor(install) // the questions this install was registered with
   const locale = lang === 'fr' ? 'fr-FR' : 'en-GB'
   const fmt = d => (d ? new Date(d).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }) : '—')
 
@@ -52,9 +53,13 @@ export default function InstallDetail({ install, lang = 'fr', autoPrint = false,
   }, [autoPrint, ready])
 
   const rows = [
-    [L.date, fmt(install.install_date)], [L.address, install.address], [L.lead, install.lead_engineer],
+    [L.date, fmt(install.install_date)], [L.address, install.address],
+    ...(install.customer_name ? [[L.customer, install.customer_name]] : []),
+    ...(install.kraken_account ? [[L.kraken, install.kraken_account]] : []),
+    [L.lead, install.lead_engineer],
     [L.partner, install.partner_contractor || '—'], [L.model, install.model], [L.outdoor, install.outdoor_serial],
     [L.indoor, install.indoor_serial || '—'], [L.hub, install.hub_serial],
+    ...(install.secondary_pump != null ? [[L.pump, install.secondary_pump ? L.yesWord : L.noWord]] : []),
     [L.by, install.user_email || (lang === 'fr' ? 'Installateur (sans compte)' : 'Installer (no login)')], [L.on, new Date(install.created_at).toLocaleString(locale, { dateStyle: 'long', timeStyle: 'short' })],
   ]
 

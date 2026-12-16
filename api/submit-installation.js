@@ -8,8 +8,10 @@ import { deviceHash, ipHash } from './_device.js'
 import { resolveCode } from './_company-code.js'
 
 const MODELS = ['Cosy 6', 'Cosy 9', 'Cosy 12']
-const CHECK_KEYS = ['clearances', 'secured', 'insulation', 'condensate', 'flushed', 'hub_online', 'weather_comp', 'app_connected', 'app_understood']
-const PHOTO_KEYS = ['unit_area', 'cylinder', 'prv', 'dist_board', 'hub_wiring', 'unit_terminations']
+// Registration form version 2 (keep in step with src/lib/installFields.js)
+const CHECK_KEYS = ['clearances', 'secured', 'insulation', 'condensate', 'rcd_type_b', 'flushed', 'hub_online', 'water_law', 'app_connected', 'app_understood']
+const PHOTO_KEYS = ['unit_area', 'cylinder', 'pipework', 'prv', 'condensate_termination', 'supply_breaker', 'hub_breaker', 'hub_wiring', 'supply_modbus', 'contactor']
+const OPTIONAL_PHOTOS = ['contactor']
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -47,8 +49,12 @@ export default async function handler(req, res) {
       lead_engineer: str(b.lead_engineer),
       partner_contractor: anonCompany ? anonCompany.name : (str(b.partner_contractor) || null),
       model: str(b.model),
+      form_version: 2,
+      customer_name: str(b.customer_name),
+      kraken_account: str(b.kraken_account, 60),
+      secondary_pump: b.secondary_pump === 'yes' ? true : b.secondary_pump === 'no' ? false : null,
       outdoor_serial: str(b.outdoor_serial),
-      indoor_serial: str(b.indoor_serial) || null,
+      indoor_serial: str(b.indoor_serial),
       hub_serial: str(b.hub_serial),
       checks: Object.fromEntries(CHECK_KEYS.map(k => [k, b.checks?.[k] === true])),
       photos: {},
@@ -59,7 +65,8 @@ export default async function handler(req, res) {
       declaration_accepted: b.declaration_accepted === true,
     }
 
-    if (!inst.install_date || !inst.address || !inst.lead_engineer || !MODELS.includes(inst.model) || !inst.outdoor_serial || !inst.hub_serial) {
+    if (!inst.install_date || !inst.address || !inst.customer_name || !inst.kraken_account || !inst.lead_engineer || !MODELS.includes(inst.model)
+        || !inst.outdoor_serial || !inst.indoor_serial || !inst.hub_serial || inst.secondary_pump === null) {
       return res.status(400).json({ error: 'Champs obligatoires manquants' })
     }
     if (!caller && !inst.partner_contractor) return res.status(400).json({ error: "Le nom de l'entreprise est obligatoire" })
@@ -67,7 +74,7 @@ export default async function handler(req, res) {
 
     for (const k of PHOTO_KEYS) {
       const paths = Array.isArray(b.photos?.[k]) ? b.photos[k].slice(0, 3) : []
-      if (!paths.length) return res.status(400).json({ error: 'Photo(s) manquante(s)' })
+      if (!paths.length && !OPTIONAL_PHOTOS.includes(k)) return res.status(400).json({ error: 'Photo(s) manquante(s)' })
       if (!paths.every(p => typeof p === 'string' && p.startsWith(base) && !p.includes('..'))) return res.status(400).json({ error: 'Chemin de fichier invalide' })
       inst.photos[k] = paths
     }
