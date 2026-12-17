@@ -1,39 +1,42 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
+import { useLang, LanguageSelect } from '../lib/i18n'
 
 export default function LoginPage({ denied = false }) {
+  const { t } = useLang()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPw, setShowPw] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(denied ? "Ce compte n'a pas accès à Support Cosy. Contactez Octopus Energy." : '')
+  const [error, setError] = useState(denied ? t('login.denied') : '')
 
   useEffect(() => {
-    if (denied) setError("Ce compte n'a pas accès à Support Cosy. Contactez Octopus Energy.")
-  }, [denied])
+    if (denied) setError(t('login.denied'))
+  }, [denied, t])
 
   async function handleLogin(e) {
     e.preventDefault()
     setError('')
     setLoading(true)
     const { error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) setError('Identifiants incorrects. Veuillez réessayer.')
+    if (error) setError(t('login.wrong'))
     setLoading(false)
   }
 
   async function handleForgotPassword() {
-    if (!email) { setError('Entrez votre adresse e-mail d\'abord'); return }
+    if (!email) { setError(t('login.needEmail')); return }
     setLoading(true)
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: window.location.origin + '/connexion'
     })
     if (error) setError(error.message)
-    else setError('✓ Vérifiez votre boîte de réception')
+    else setError(t('login.checkInbox'))
     setLoading(false)
   }
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-brand-navy px-6 safe-top safe-bottom">
+      <div className="absolute top-4 right-4 safe-top"><LanguageSelect /></div>
       <div className="mb-8 text-center">
         <div className="w-20 h-20 mx-auto mb-4 rounded-3xl bg-white/10 flex items-center justify-center">
           <svg className="w-10 h-10 text-brand-pink" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -41,18 +44,18 @@ export default function LoginPage({ denied = false }) {
           </svg>
         </div>
         <h1 className="text-2xl font-bold text-white">Support Cosy</h1>
-        <p className="text-brand-cyan text-sm mt-1">Portail installateur</p>
+        <p className="text-brand-cyan text-sm mt-1">{t('login.portal')}</p>
       </div>
 
       <div className="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl">
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
-            <label className="form-label">Adresse e-mail</label>
-            <input type="email" className="input-field" placeholder="vous@exemple.fr"
+            <label className="form-label">{t('login.email')}</label>
+            <input type="email" className="input-field" placeholder={t('login.emailPlaceholder')}
               value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email" />
           </div>
           <div>
-            <label className="form-label">Mot de passe</label>
+            <label className="form-label">{t('login.password')}</label>
             <div className="relative">
               <input type={showPw ? 'text' : 'password'} className="input-field pr-10"
                 placeholder="••••••••••••" value={password}
@@ -78,16 +81,16 @@ export default function LoginPage({ denied = false }) {
           )}
 
           <button type="submit" className="btn-primary mt-2" disabled={loading}>
-            {loading ? 'Connexion…' : 'Se connecter'}
+            {loading ? t('login.submitting') : t('login.submit')}
           </button>
         </form>
 
         <button onClick={handleForgotPassword} className="w-full text-center text-sm text-brand-purple mt-3">
-          Mot de passe oublié ?
+          {t('login.forgot')}
         </button>
         <p className="text-center text-xs text-gray-400 mt-4">
-          Besoin d'un accès ?{' '}
-          <span className="text-brand-purple font-medium">Contactez votre administrateur</span>
+          {t('login.needAccess')}{' '}
+          <span className="text-brand-purple font-medium">{t('login.contactAdmin')}</span>
         </p>
       </div>
     </div>

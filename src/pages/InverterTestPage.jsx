@@ -1,7 +1,8 @@
 import { useNavigate } from 'react-router-dom'
+import { useLang } from '../lib/i18n'
 
 // Ported from Octo Assist (InverterTestPage), in French. The 3D reference models are not included.
-const STEPS = [
+const STEPS_FR = [
   {
     number: 1,
     title: "Vérification de l'alimentation de l'onduleur",
@@ -44,8 +45,54 @@ const STEPS = [
   },
 ]
 
+const STEPS_EN = [
+  {
+    number: 1,
+    title: 'Inverter Supply Verification',
+    objective: 'Confirm correct supply voltage to the inverter and output to the choke.',
+    instructions: [
+      'With the unit powered and all covers removed, set the multimeter to AC voltage.',
+      'Measure the incoming supply voltage to the inverter.',
+      <span key="a">Expected reading: <strong>230V AC.</strong></span>,
+      'Measure inverter output voltage to the choke — set the multimeter to DC voltage.',
+      'Measure between each choke cable and Earth individually.',
+      <span key="b">Readings should be <strong>balanced on each cable.</strong></span>,
+      'If supply or output readings are not within expected values, check wiring and connections between the AC board and inverter.',
+    ],
+  },
+  {
+    number: 2,
+    title: 'Compressor Output Verification',
+    objective: 'Verify that the inverter is supplying the correct standby voltage to the compressor.',
+    instructions: [
+      'With power on and no demand, measure voltage at the compressor output terminals from the inverter.',
+      'Measure voltage on Line to Earth across all compressor phases (L1, L2 and L3).',
+      'Each phase should have similar readings.',
+      'Absence or incorrect voltage may indicate a faulty inverter or poor signal/control input.',
+    ],
+  },
+  {
+    number: 3,
+    title: 'Choke Windings Test',
+    objective: null,
+    instructions: [
+      'Isolate the unit from the mains supply using the isolator and wait for 60 seconds.',
+      'Set the multimeter to the Ω (ohms) setting.',
+      'Measure resistance between each cable and Earth (E).',
+      <span key="c">Expected readings:<br />
+        <span className="ml-4 block mt-1">• Cosy 6 — <strong>0.4–0.6 Ω</strong></span>
+        <span className="ml-4 block">• Cosy 9 — <strong>0.4–0.6 Ω</strong></span>
+        <span className="ml-4 block">• Cosy 12 — <strong>no choke fitted</strong></span>
+      </span>,
+    ],
+  },
+]
+const STEPS_BY_LANG = { fr: STEPS_FR, en: STEPS_EN }
+
 export default function InverterTestPage() {
   const navigate = useNavigate()
+  const { t, lang } = useLang()
+  const STEPS = STEPS_BY_LANG[lang] || STEPS_FR
 
   return (
     <div className="min-h-screen bg-gray-50 safe-top safe-bottom">
@@ -57,8 +104,8 @@ export default function InverterTestPage() {
             </svg>
           </button>
           <div>
-            <h1 className="text-white font-bold">Test de l'onduleur</h1>
-            <p className="text-brand-cyan/70 text-xs">Procédure de diagnostic</p>
+            <h1 className="text-white font-bold">{t('inv.title')}</h1>
+            <p className="text-brand-cyan/70 text-xs">{t('inv.subtitle')}</p>
           </div>
         </div>
       </div>
@@ -68,7 +115,7 @@ export default function InverterTestPage() {
           <svg className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
           </svg>
-          <p className="text-amber-800 text-sm">Respecter toutes les consignes de sécurité. Isoler l'unité comme indiqué avant de mesurer les résistances.</p>
+          <p className="text-amber-800 text-sm">{t('inv.safety')}</p>
         </div>
 
         {STEPS.map(step => (
@@ -96,9 +143,9 @@ export default function InverterTestPage() {
         <div className="border-t border-gray-200" />
 
         <div className="space-y-3">
-          <p className="text-sm font-semibold text-brand-navy">Une fois toutes les étapes terminées :</p>
-          <button onClick={() => navigate('/')} className="btn-primary">Tout fonctionne — retour à l'accueil</button>
-          <button onClick={() => navigate('/assistance')} className="btn-secondary">Toujours un problème ? Contacter le support technique</button>
+          <p className="text-sm font-semibold text-brand-navy">{t('inv.after')}</p>
+          <button onClick={() => navigate('/')} className="btn-primary">{t('inv.ok')}</button>
+          <button onClick={() => navigate('/assistance')} className="btn-secondary">{t('inv.contact')}</button>
         </div>
       </div>
     </div>

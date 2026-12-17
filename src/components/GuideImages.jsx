@@ -1,15 +1,17 @@
+import { useLang } from '../lib/i18n'
 import { useState } from 'react'
 
 // Image helpers for the troubleshooting / info guides (ported from Octo Assist, French labels).
 // An image = { src, caption, hotspots?: [{ id, pos: {x, y} (0..1), type?: 'circle' | 'pin', radius?, color?, label }] }
 
 export function ImageLightbox({ src, caption, onClose }) {
+  const { t } = useLang()
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/90" onClick={onClose}>
       <div className="relative max-w-full max-h-full p-4 flex flex-col items-center gap-3" onClick={e => e.stopPropagation()}>
         <img src={src} alt={caption} className="max-w-[92vw] max-h-[80vh] rounded-2xl object-contain select-none" style={{ touchAction: 'pinch-zoom' }} />
         {caption && <p className="text-white/60 text-xs text-center">{caption}</p>}
-        <button onClick={onClose} aria-label="Fermer"
+        <button onClick={onClose} aria-label={t('img.close')}
           className="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/15 flex items-center justify-center text-white">
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
@@ -63,7 +65,9 @@ export function InlineImage({ img, onOpen }) {
 }
 
 // A row of reference images shown side by side. Tap to enlarge.
-export function ImageRow({ images, title = 'Images de référence' }) {
+export function ImageRow({ images, title }) {
+  const { t } = useLang()
+  title = title || t('img.reference')
   const [lightbox, setLightbox] = useState(null)
   return (
     <>

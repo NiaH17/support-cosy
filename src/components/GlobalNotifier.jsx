@@ -2,13 +2,8 @@ import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { isStaff } from '../lib/roles'
+import { useLang } from '../lib/i18n'
 
-const ISSUE_FR = {
-  electrical: 'Problème électrique', mechanical: 'Problème mécanique',
-  fault_code: 'Code erreur', performance: 'Mauvaises performances',
-  commissioning: 'Mise en service', noise: 'Bruit inhabituel',
-  connectivity: 'Connectivité', other: 'Autre',
-}
 const ISSUE_EN = {
   electrical: 'Electrical problem', mechanical: 'Mechanical problem',
   fault_code: 'Fault code', performance: 'Poor performance',
@@ -19,6 +14,7 @@ const ISSUE_EN = {
 // Banner shown on every page while there are unread items. Stays until the ticket is opened.
 export default function GlobalNotifier({ session }) {
   const navigate = useNavigate()
+  const { t } = useLang()
   const location = useLocation()
   const isAdmin = isStaff(session)
   const userId = session?.user?.id
@@ -38,10 +34,10 @@ export default function GlobalNotifier({ session }) {
         id: u.ticket_id,
         kind: u.kind,
         who: r.installation_company || r.user_email || 'Installer',
-        issue: (isAdmin ? ISSUE_EN : ISSUE_FR)[r.issue_type] || r.issue_type,
+        issue: isAdmin ? (ISSUE_EN[r.issue_type] || r.issue_type) : (r.issue_type in ISSUE_EN ? t('tix.issue.' + r.issue_type) : r.issue_type),
       }
     }))
-  }, [isAdmin, userId])
+  }, [isAdmin, userId, t])
 
   // Load on mount, on navigation, on tab focus, on explicit refresh, and every minute as a fallback
   useEffect(() => { load() }, [load, location.pathname, location.search])
@@ -83,7 +79,7 @@ export default function GlobalNotifier({ session }) {
         const isNew = item.kind === 'new_request'
         const title = isAdmin
           ? (isNew ? 'New support request' : 'New reply from installer')
-          : 'Octopus Energy a répondu'
+          : t('notif.replied')
         const sub = isAdmin ? `${item.who} — ${item.issue}` : item.issue
         return (
           <div key={item.id} className="bg-brand-navy border border-brand-purple/40 rounded-2xl shadow-2xl px-4 py-3 flex items-center gap-3">
@@ -94,14 +90,14 @@ export default function GlobalNotifier({ session }) {
             </div>
             <button onClick={() => open(item)}
               className="flex-shrink-0 bg-brand-purple text-white text-xs font-semibold px-3 py-1.5 rounded-xl">
-              {isAdmin ? 'View' : 'Voir'}
+              {isAdmin ? 'View' : t('notif.view')}
             </button>
           </div>
         )
       })}
       {items.length > shown.length && (
         <p className="text-center text-gray-500 text-xs">
-          {isAdmin ? `+${items.length - shown.length} more` : `+${items.length - shown.length} autre(s)`}
+          {isAdmin ? `+${items.length - shown.length} more` : t('notif.more', { n: items.length - shown.length })}
         </p>
       )}
     </div>

@@ -2,31 +2,32 @@ import { useEffect, useState, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { markTicketRead } from '../lib/notifications'
 import { supabase } from '../lib/supabase'
+import { useLang } from '../lib/i18n'
 
-const ISSUE_LABELS = {
-  electrical: 'Problème électrique', mechanical: 'Problème mécanique',
-  fault_code: 'Code erreur', performance: 'Mauvaises performances',
-  commissioning: 'Mise en service', noise: 'Bruit inhabituel',
-  connectivity: 'Connectivité', other: 'Autre',
-}
-const STATUS_FR = {
-  open:        { label: 'Ouvert',   bg: 'bg-blue-100',   text: 'text-blue-700' },
-  in_progress: { label: 'En cours', bg: 'bg-yellow-100', text: 'text-yellow-700' },
-  closed:      { label: 'Fermé',    bg: 'bg-gray-100',   text: 'text-gray-500' },
+const ISSUE_TYPES = ['electrical', 'mechanical', 'fault_code', 'performance', 'commissioning', 'noise', 'connectivity', 'other']
+const STATUS_STYLE = {
+  open:        { bg: 'bg-blue-100',   text: 'text-blue-700' },
+  in_progress: { bg: 'bg-yellow-100', text: 'text-yellow-700' },
+  closed:      { bg: 'bg-gray-100',   text: 'text-gray-500' },
 }
 
-function formatDate(iso) {
-  return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+function formatDate(iso, lang) {
+  return new Date(iso).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 }
-function Badge({ value, map }) {
-  const s = map[value] || map['closed'] || { label: value, bg: 'bg-gray-100', text: 'text-gray-500' }
-  return <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${s.bg} ${s.text}`}>{s.label}</span>
+function Badge({ value }) {
+  const { t } = useLang()
+  const s = STATUS_STYLE[value] || STATUS_STYLE.closed
+  const known = STATUS_STYLE[value] ? value : 'closed'
+  return <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${s.bg} ${s.text}`}>{t('tix.status.' + known)}</span>
 }
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 
 export default function UserTicketsPage({ session }) {
   const navigate = useNavigate()
+  const { t, lang } = useLang()
+  const issueLabel = type => ISSUE_TYPES.includes(type) ? t('tix.issue.' + type) : type
+  const when = iso => formatDate(iso, lang)
   const [params, setParams] = useSearchParams()
   const selectedIdRef = useRef(null)
   const threadRef = useRef(null)
@@ -44,9 +45,9 @@ export default function UserTicketsPage({ session }) {
   useEffect(() => { requestsRef.current = requests }, [requests])
   useEffect(() => { selectedIdRef.current = selected?.id || null }, [selected])
   useEffect(() => {
-    const t = params.get('ticket')
-    if (!t || !requests.length) return
-    const req = requests.find(r => r.id === t)
+    const ticketId = params.get('ticket')
+    if (!ticketId || !requests.length) return
+    const req = requests.find(r => r.id === ticketId)
     if (req) { selectTicket(req); setParams({}, { replace: true }) }
   }, [params, requests])
 
@@ -76,7 +77,7 @@ export default function UserTicketsPage({ session }) {
         setNotifications(n => [...n, {
           id: msg.id,
           request_id: msg.request_id,
-          issue: ISSUE_LABELS[req.issue_type] || req.issue_type,
+          issue: req.issue_type,
           req,
         }])
       })
@@ -132,9 +133,9 @@ export default function UserTicketsPage({ session }) {
         setTimeout(() => threadRef.current?.scrollTo({ top: threadRef.current.scrollHeight, behavior: 'smooth' }), 100)
       } else {
         const err = await res.json()
-        alert('Erreur : ' + err.error)
+        alert(t('tix.errorPrefix', { msg: err.error }))
       }
-    } catch (e) { alert('Erreur réseau : ' + e.message) }
+    } catch (e) { alert(t('tix.networkError', { msg: e.message })) }
     setReplySending(false)
   }
 
@@ -146,7 +147,7 @@ export default function UserTicketsPage({ session }) {
     setClosing(false)
   }
 
-  const TABS = [['active', 'En cours'], ['closed', 'Fermés'], ['all', 'Tout']]
+  const TABS = [['active', t('tix.tabActive')], ['closed', t('tix.tabClosed')], ['all', t('tix.tabAll')]]
   const filtered = filter === 'active'
     ? requests.filter(r => ['open','in_progress'].includes(r.status))
     : filter === 'closed'
@@ -162,7 +163,7 @@ export default function UserTicketsPage({ session }) {
             <button onClick={() => navigate('/')} className="text-white/70">
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
             </button>
-            <h1 className="text-white font-bold text-lg">Mes demandes</h1>
+            <h1 className="text-white font-bold text-lg">{t('tix.title')}</h1>
           </div>
           <div className="flex gap-2">
             {TABS.map(([val, label]) => (
@@ -178,8 +179,8 @@ export default function UserTicketsPage({ session }) {
             <div className="flex justify-center py-16"><div className="w-6 h-6 rounded-full border-2 border-brand-purple border-t-transparent animate-spin" /></div>
           ) : filtered.length === 0 ? (
             <div className="text-center py-12">
-              <p className="text-gray-400 text-sm mb-4">Aucune demande</p>
-              <button onClick={() => navigate('/assistance')} className="btn-primary text-sm px-5 py-2.5">Nouvelle demande</button>
+              <p className="text-gray-400 text-sm mb-4">{t('tix.none')}</p>
+              <button onClick={() => navigate('/assistance')} className="btn-primary text-sm px-5 py-2.5">{t('tix.new')}</button>
             </div>
           ) : (
             <div className="space-y-3">
@@ -190,20 +191,20 @@ export default function UserTicketsPage({ session }) {
                     className={`w-full bg-white rounded-2xl border shadow-sm px-4 py-4 text-left transition-colors ${hasNotif ? 'border-brand-cyan/30 active:bg-cyan-50' : 'border-gray-100 active:bg-gray-50'}`}>
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <div className="flex gap-1.5 flex-wrap items-center">
-                        <Badge value={req.status} map={STATUS_FR} />
+                        <Badge value={req.status} />
                         {hasNotif && (
                           <span className="flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-brand-cyan/10 text-brand-navy">
                             <span className="w-1.5 h-1.5 rounded-full bg-brand-cyan animate-pulse" />
-                            Nouvelle réponse
+                            {t('tix.newReply')}
                           </span>
                         )}
                       </div>
-                      <span className="text-xs text-gray-400 flex-shrink-0">{formatDate(req.created_at)}</span>
+                      <span className="text-xs text-gray-400 flex-shrink-0">{when(req.created_at)}</span>
                     </div>
-                    <p className="font-semibold text-sm text-brand-navy">{ISSUE_LABELS[req.issue_type] || req.issue_type}</p>
+                    <p className="font-semibold text-sm text-brand-navy">{issueLabel(req.issue_type)}</p>
                     {req.installation_company && <p className="text-xs text-gray-500 mt-0.5">{req.installation_company}</p>}
-                    {req.user_id !== session.user.id && req.user_name && <p className="text-xs text-brand-purple mt-0.5">Par {req.user_name}</p>}
-                    <p className="text-xs text-gray-400 mt-1 line-clamp-2">{req.description_fr}</p>
+                    {req.user_id !== session.user.id && req.user_name && <p className="text-xs text-brand-purple mt-0.5">{t('tix.by', { name: req.user_name })}</p>}
+                    <p className="text-xs text-gray-400 mt-1 line-clamp-2">{lang === 'en' ? (req.description_en || req.description_fr) : req.description_fr}</p>
                   </button>
                 )
               })}
@@ -224,54 +225,54 @@ export default function UserTicketsPage({ session }) {
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
           </button>
           <div className="flex-1 min-w-0">
-            <p className="text-white font-bold">{ISSUE_LABELS[selected.issue_type] || selected.issue_type}</p>
-            <p className="text-white/50 text-xs">{formatDate(selected.created_at)}</p>
+            <p className="text-white font-bold">{issueLabel(selected.issue_type)}</p>
+            <p className="text-white/50 text-xs">{when(selected.created_at)}</p>
           </div>
-          <Badge value={selected.status} map={STATUS_FR} />
+          <Badge value={selected.status} />
         </div>
       </div>
 
       <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 pb-6">
         <div className="card space-y-2 text-sm">
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Votre demande</p>
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">{t('tix.yourRequest')}</p>
           {selected.installation_company && (
             <div className="flex gap-2">
-              <span className="text-gray-400 w-28 flex-shrink-0">Entreprise</span>
+              <span className="text-gray-400 w-28 flex-shrink-0">{t('tix.company')}</span>
               <span className="text-brand-navy font-medium">{selected.installation_company}</span>
             </div>
           )}
           <div className="flex gap-2">
-            <span className="text-gray-400 w-28 flex-shrink-0">Adresse</span>
+            <span className="text-gray-400 w-28 flex-shrink-0">{t('tix.address')}</span>
             <span className="text-brand-navy font-medium">{selected.site_address}</span>
           </div>
           {selected.fault_code && (
             <div className="flex gap-2">
-              <span className="text-gray-400 w-28 flex-shrink-0">Code(s) erreur</span>
+              <span className="text-gray-400 w-28 flex-shrink-0">{t('tix.codes')}</span>
               <span className="text-brand-navy font-medium">{selected.fault_code}</span>
             </div>
           )}
-          <p className="text-gray-600 mt-2 pt-2 border-t border-gray-100 leading-relaxed">{selected.description_fr}</p>
+          <p className="text-gray-600 mt-2 pt-2 border-t border-gray-100 leading-relaxed">{lang === 'en' ? (selected.description_en || selected.description_fr) : selected.description_fr}</p>
         </div>
 
         <div className="card p-0 overflow-hidden">
           <div className="px-4 py-3 border-b border-gray-100">
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Échanges</p>
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">{t('tix.thread')}</p>
           </div>
           <div ref={threadRef} className="px-4 py-3 overflow-y-auto" style={{ maxHeight: 320 }}>
             {messages.length === 0
-              ? <p className="text-center text-gray-400 text-xs py-4">Aucun message pour l'instant</p>
+              ? <p className="text-center text-gray-400 text-xs py-4">{t('tix.noMessages')}</p>
               : messages.map(msg => {
                 const isUser = msg.sender === 'user'
                 return (
                   <div key={msg.id} className={`flex ${isUser ? 'justify-end' : 'justify-start'} mb-3`}>
                     <div className={`max-w-xs rounded-2xl px-4 py-3 ${isUser ? 'bg-brand-purple text-white rounded-tr-sm' : 'bg-white border border-gray-200 rounded-tl-sm'}`}>
                       <p className={`text-xs font-semibold mb-1 ${isUser ? 'text-white/70' : 'text-gray-400'}`}>
-                        {isUser ? 'Vous' : 'Octopus Energy'}
+                        {isUser ? t('tix.you') : 'Octopus Energy'}
                       </p>
                       <p className={`text-sm leading-relaxed ${isUser ? 'text-white' : 'text-brand-navy'}`}>
-                        {isUser ? msg.message_fr : (msg.message_fr || msg.message_en)}
+                        {lang === 'en' ? (msg.message_en || msg.message_fr) : (msg.message_fr || msg.message_en)}
                       </p>
-                      <p className={`text-xs mt-1.5 ${isUser ? 'text-white/50' : 'text-gray-400'}`}>{formatDate(msg.created_at)}</p>
+                      <p className={`text-xs mt-1.5 ${isUser ? 'text-white/50' : 'text-gray-400'}`}>{when(msg.created_at)}</p>
                     </div>
                   </div>
                 )
@@ -283,23 +284,23 @@ export default function UserTicketsPage({ session }) {
         {!isClosed ? (
           <>
             <div className="card space-y-2">
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Répondre</p>
+              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">{t('tix.reply')}</p>
               <textarea className="input-field resize-none text-sm" rows={3}
-                placeholder="Écrivez votre réponse en français…"
+                placeholder={t('tix.replyPh')}
                 value={replyText} onChange={e => setReplyText(e.target.value)} />
               <button onClick={sendReply} disabled={replySending || !replyText.trim()} className="btn-primary text-sm py-2.5">
-                {replySending ? 'Envoi…' : 'Envoyer'}
+                {replySending ? t('tix.sending') : t('tix.send')}
               </button>
             </div>
             <button onClick={closeTicket} disabled={closing}
               className="w-full py-2.5 rounded-xl text-sm font-semibold bg-gray-100 text-gray-600 border border-gray-200">
-              {closing ? 'En cours…' : 'Fermer la demande'}
+              {closing ? t('tix.closing') : t('tix.close')}
             </button>
           </>
         ) : (
           <div className="text-center bg-gray-50 rounded-2xl border border-gray-100 py-5 px-4">
-            <p className="text-gray-600 font-semibold text-sm">Demande fermée</p>
-            <p className="text-gray-400 text-xs mt-1">Merci d'avoir contacté Octopus Energy.</p>
+            <p className="text-gray-600 font-semibold text-sm">{t('tix.closed')}</p>
+            <p className="text-gray-400 text-xs mt-1">{t('tix.thanks')}</p>
           </div>
         )}
       </div>

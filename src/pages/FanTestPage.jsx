@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useLang } from '../lib/i18n'
 
 // Ported from Octo Assist (FanTestPage), in French.
 const TESTS = [
@@ -37,8 +38,45 @@ const TESTS = [
   },
 ]
 
+const TESTS_EN = [
+  {
+    id: 'ac-pcb',
+    title: 'AC PCB / Power Test',
+    subtitle: 'Check the AC board fan connection and 230V supply',
+    steps: [
+      'Power off the unit and lock out the isolator.',
+      'Wait 60 seconds to allow the capacitors to discharge fully.',
+      'Remove the front and fan covers to access the AC PCB.',
+      'Unplug the Main Fan connector from the AC PCB.',
+      'Inspect the screw terminals on the plug — ensure no wires are loose and ferrules are correctly crimped over the conductor (not the insulation).',
+      'Reinsert the Main Fan connector firmly into the AC PCB, ensuring it clicks into place.',
+      'Restore power at the isolator and power the unit on.',
+      'Check the green LED on the AC PCB is flashing.',
+      'Using a multimeter, test for 230V AC on the Main Fan output terminals on the AC PCB.',
+      'Wait 5 minutes. If the fault code has cleared, the test is complete. If not, proceed to the DC PCB test.',
+    ],
+  },
+  {
+    id: 'dc-pcb',
+    title: 'DC PCB Test',
+    subtitle: 'Check the DC board fan connection',
+    steps: [
+      'Power off the unit and lock out the isolator.',
+      'Wait 60 seconds to allow the capacitors to discharge fully.',
+      'Remove the front and fan covers to access the DC PCB.',
+      'Locate the Main Fan plug on the DC PCB. Pull back the locking clip and remove the plug.',
+      'Squeeze the plug body firmly to improve the internal contact, then push the plug back onto the DC PCB until the locking clip clicks.',
+      'Restore power at the isolator and power the unit on.',
+      'Check that the DC PCB LEDs (Eyes and Heart) are flashing.',
+      'Wait 5 minutes and check whether the fault code has cleared.',
+    ],
+  },
+]
+const TESTS_BY_LANG = { fr: TESTS, en: TESTS_EN }
+
 function TestFlow({ test, onEscalate }) {
   const navigate = useNavigate()
+  const { t } = useLang()
   const [current, setCurrent] = useState(0)
   const [done, setDone] = useState(false)
   const total = test.steps.length
@@ -52,11 +90,11 @@ function TestFlow({ test, onEscalate }) {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
           </svg>
         </div>
-        <h2 className="font-bold text-brand-navy text-xl mb-1">Test terminé</h2>
-        <p className="text-gray-500 text-sm mb-6">Le code erreur a-t-il disparu ?</p>
+        <h2 className="font-bold text-brand-navy text-xl mb-1">{t('fan.complete')}</h2>
+        <p className="text-gray-500 text-sm mb-6">{t('fan.cleared')}</p>
         <div className="w-full space-y-3 max-w-sm">
-          <button className="btn-primary" onClick={() => navigate('/')}>Oui — défaut résolu</button>
-          <button className="btn-secondary" onClick={onEscalate}>Non — toujours affiché — contacter le support</button>
+          <button className="btn-primary" onClick={() => navigate('/')}>{t('fan.yes')}</button>
+          <button className="btn-secondary" onClick={onEscalate}>{t('fan.no')}</button>
         </div>
       </div>
     )
@@ -66,7 +104,7 @@ function TestFlow({ test, onEscalate }) {
     <div className="flex flex-col h-full">
       <div className="px-6 mb-5">
         <div className="flex items-center justify-between mb-1.5">
-          <span className="text-xs text-gray-400 font-medium">Étape {current + 1} sur {total}</span>
+          <span className="text-xs text-gray-400 font-medium">{t('fan.stepOf', { n: current + 1, total })}</span>
           <span className="text-xs text-brand-purple font-medium">{Math.round((current / total) * 100)}%</span>
         </div>
         <div className="h-1.5 rounded-full bg-gray-100 overflow-hidden">
@@ -84,18 +122,18 @@ function TestFlow({ test, onEscalate }) {
 
         {current === 0 && (
           <div className="mt-3 bg-red-50 border border-red-200 rounded-2xl px-4 py-3">
-            <p className="text-xs text-red-700 font-medium">Toujours verrouiller l’isolateur avant d’accéder aux composants internes.</p>
+            <p className="text-xs text-red-700 font-medium">{t('fan.lockout')}</p>
           </div>
         )}
       </div>
 
       <div className="px-6 pt-5 pb-2 space-y-3">
         <button onClick={() => isLast ? setDone(true) : setCurrent(c => c + 1)} className="btn-primary">
-          {isLast ? 'Terminer le test' : 'Étape suivante'}
+          {isLast ? t('fan.finish') : t('fan.next')}
         </button>
         {current > 0 && (
           <button onClick={() => setCurrent(c => c - 1)} className="w-full text-center text-gray-400 text-sm py-2">
-            ← Étape précédente
+            {t('fan.prev')}
           </button>
         )}
       </div>
@@ -105,6 +143,8 @@ function TestFlow({ test, onEscalate }) {
 
 export default function FanTestPage() {
   const navigate = useNavigate()
+  const { t, lang } = useLang()
+  const tests = TESTS_BY_LANG[lang] || TESTS
   const [activeTest, setActiveTest] = useState(null)
   const handleEscalate = () => navigate('/assistance')
 
@@ -118,9 +158,9 @@ export default function FanTestPage() {
             </svg>
           </button>
           <div>
-            <h1 className="text-white font-bold text-lg">Tests de connexion du ventilateur</h1>
+            <h1 className="text-white font-bold text-lg">{t('fan.title')}</h1>
             <p className="text-brand-cyan/70 text-xs">
-              {activeTest ? TESTS.find(t => t.id === activeTest)?.title : 'Choisir une procédure de test'}
+              {activeTest ? tests.find(x => x.id === activeTest)?.title : t('fan.choose')}
             </p>
           </div>
         </div>
@@ -130,9 +170,9 @@ export default function FanTestPage() {
         {!activeTest ? (
           <div className="px-6 space-y-4">
             <p className="text-sm text-gray-500 mb-1">
-              Effectuer les tests dans l’ordre : commencer par la carte CA. Si le défaut persiste, passer au test de la carte CC.
+              {t('fan.intro')}
             </p>
-            {TESTS.map((test, idx) => (
+            {tests.map((test, idx) => (
               <button key={test.id} onClick={() => setActiveTest(test.id)}
                 className="w-full card flex items-center gap-4 active:bg-gray-50 transition-colors text-left">
                 <div className="w-10 h-10 rounded-xl bg-brand-purple/10 flex items-center justify-center flex-shrink-0">
@@ -141,7 +181,7 @@ export default function FanTestPage() {
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-brand-navy">{test.title}</p>
                   <p className="text-gray-500 text-xs mt-0.5">{test.subtitle}</p>
-                  <p className="text-brand-purple text-xs mt-1 font-medium">{test.steps.length} étapes</p>
+                  <p className="text-brand-purple text-xs mt-1 font-medium">{t('fan.steps', { n: test.steps.length })}</p>
                 </div>
                 <svg className="w-4 h-4 text-gray-300 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
@@ -149,11 +189,11 @@ export default function FanTestPage() {
               </button>
             ))}
             <div className="pt-2">
-              <button onClick={handleEscalate} className="btn-secondary text-sm">Passer au support technique</button>
+              <button onClick={handleEscalate} className="btn-secondary text-sm">{t('fan.escalate')}</button>
             </div>
           </div>
         ) : (
-          <TestFlow test={TESTS.find(t => t.id === activeTest)} onEscalate={handleEscalate} />
+          <TestFlow test={tests.find(x => x.id === activeTest)} onEscalate={handleEscalate} />
         )}
       </div>
     </div>

@@ -1,0 +1,33 @@
+// login strings. Keys missing from a language fall back to French.
+export default {
+  fr: {
+    'login.portal': 'Portail installateur',
+    'login.email': 'Adresse e-mail',
+    'login.emailPlaceholder': 'vous@exemple.fr',
+    'login.password': 'Mot de passe',
+    'login.denied': "Ce compte n'a pas accès à Support Cosy. Contactez Octopus Energy.",
+    'login.wrong': 'Identifiants incorrects. Veuillez réessayer.',
+    'login.needEmail': "Entrez votre adresse e-mail d'abord",
+    'login.checkInbox': '✓ Vérifiez votre boîte de réception',
+    'login.submit': 'Se connecter',
+    'login.submitting': 'Connexion…',
+    'login.forgot': 'Mot de passe oublié ?',
+    'login.needAccess': "Besoin d'un accès ?",
+    'login.contactAdmin': 'Contactez votre administrateur',
+  },
+  en: {
+    'login.portal': 'Installer portal',
+    'login.email': 'Email address',
+    'login.emailPlaceholder': 'you@example.com',
+    'login.password': 'Password',
+    'login.denied': "This account doesn't have access to Support Cosy. Contact Octopus Energy.",
+    'login.wrong': 'Incorrect login details. Please try again.',
+    'login.needEmail': 'Enter your email address first',
+    'login.checkInbox': '✓ Check your inbox',
+    'login.submit': 'Sign in',
+    'login.submitting': 'Signing in…',
+    'login.forgot': 'Forgot your password?',
+    'login.needAccess': 'Need access?',
+    'login.contactAdmin': 'Contact your administrator',
+  },
+}
