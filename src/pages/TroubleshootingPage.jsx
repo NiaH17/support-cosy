@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { InlineImage, ImageRow, ImageLightbox } from '../components/GuideImages'
 import TS_FR from '../content/troubleshooting.fr'
 import TS_EN from '../content/troubleshooting.en'
+import TS_IT from '../content/troubleshooting.it'
 import { useLang } from '../lib/i18n'
 
 // ── Shared components ─────────────────────────────────────────────────────────
@@ -153,7 +154,7 @@ const SECTIONS = [
 export default function TroubleshootingPage() {
   const navigate = useNavigate()
   const { t, lang } = useLang()
-  const { QUICK_CHECKS, ERROR_CODES, GUIDES, COMMISSIONING_ISSUE_CODES, COMMISSIONING_GUIDES } = lang === 'en' ? TS_EN : TS_FR
+  const { QUICK_CHECKS, ERROR_CODES, GUIDES, COMMISSIONING_ISSUE_CODES, COMMISSIONING_GUIDES } = { fr: TS_FR, en: TS_EN, it: TS_IT }[lang] || TS_FR
   const [section, setSection] = useState(null)
   const [selected, setSelected] = useState(null)
   const [search, setSearch] = useState('')

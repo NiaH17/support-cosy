@@ -10,4 +10,9 @@ export default {
     'comp.signHere': 'Sign here',
     'comp.clear': 'Clear',
   },
+  it: {
+    'comp.add': 'Aggiungi',
+    'comp.signHere': 'Firma qui',
+    'comp.clear': 'Cancella',
+  },
 }

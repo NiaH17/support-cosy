@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { ImageRow } from '../components/GuideImages'
 import INFO_FR from '../content/info.fr'
 import INFO_EN from '../content/info.en'
+import INFO_IT from '../content/info.it'
 import { useLang } from '../lib/i18n'
 
 // ── Main page ─────────────────────────────────────────────────────────────────
@@ -10,7 +11,7 @@ import { useLang } from '../lib/i18n'
 export default function InfoPage() {
   const navigate = useNavigate()
   const { t, lang } = useLang()
-  const { UNIT_SPECS, CLEARANCES_NOTES, CLEARANCES, R290_SAFETY, LED_STATES, COMMISSIONING_SECTIONS, PROCEDURES, SECTIONS } = lang === 'en' ? INFO_EN : INFO_FR
+  const { UNIT_SPECS, CLEARANCES_NOTES, CLEARANCES, R290_SAFETY, LED_STATES, COMMISSIONING_SECTIONS, PROCEDURES, SECTIONS } = { fr: INFO_FR, en: INFO_EN, it: INFO_IT }[lang] || INFO_FR
   const location = useLocation()
   // Deep link from the troubleshooting guides: navigate('/informations', { state: { section, item } })
   const [section, setSection] = useState(location.state?.section || null)

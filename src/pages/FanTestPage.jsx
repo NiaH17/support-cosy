@@ -72,7 +72,41 @@ const TESTS_EN = [
     ],
   },
 ]
-const TESTS_BY_LANG = { fr: TESTS, en: TESTS_EN }
+const TESTS_IT = [
+  {
+    id: 'ac-pcb',
+    title: 'Test scheda CA / alimentazione',
+    subtitle: 'Verificare il collegamento del ventilatore sulla scheda CA e l\'alimentazione a 230 V',
+    steps: [
+      'Spegnere l\'unità e bloccare il sezionatore.',
+      'Attendere 60 secondi per permettere ai condensatori di scaricarsi completamente.',
+      'Rimuovere il pannello anteriore e il coperchio del ventilatore per accedere alla scheda CA.',
+      'Scollegare dalla scheda CA il connettore del ventilatore principale.',
+      'Ispezionare i morsetti a vite della spina: nessun filo deve essere allentato e i puntalini devono essere crimpati sul conduttore (non sull\'isolante).',
+      'Reinserire saldamente il connettore del ventilatore principale nella scheda CA, fino allo scatto.',
+      'Ripristinare l\'alimentazione dal sezionatore e accendere l\'unità.',
+      'Verificare che il LED verde della scheda CA lampeggi.',
+      'Con un multimetro, misurare 230 V CA sui morsetti di uscita del ventilatore principale della scheda CA.',
+      'Attendere 5 minuti. Se il codice di errore è scomparso, il test è terminato. Altrimenti, passare al test della scheda CC.',
+    ],
+  },
+  {
+    id: 'dc-pcb',
+    title: 'Test scheda CC',
+    subtitle: 'Verificare il collegamento del ventilatore sulla scheda CC',
+    steps: [
+      'Spegnere l\'unità e bloccare il sezionatore.',
+      'Attendere 60 secondi per permettere ai condensatori di scaricarsi completamente.',
+      'Rimuovere il pannello anteriore e il coperchio del ventilatore per accedere alla scheda CC.',
+      'Individuare il connettore del ventilatore principale sulla scheda CC. Tirare indietro la clip di blocco e rimuovere il connettore.',
+      'Premere con decisione il corpo del connettore per migliorare il contatto interno, poi reinserirlo sulla scheda CC fino allo scatto della clip di blocco.',
+      'Ripristinare l\'alimentazione dal sezionatore e accendere l\'unità.',
+      'Verificare che i LED della scheda CC (Eyes e Heart) lampeggino.',
+      'Attendere 5 minuti e verificare se il codice di errore è scomparso.',
+    ],
+  },
+]
+const TESTS_BY_LANG = { fr: TESTS, en: TESTS_EN, it: TESTS_IT }
 
 function TestFlow({ test, onEscalate }) {
   const navigate = useNavigate()

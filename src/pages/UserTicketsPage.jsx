@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { markTicketRead } from '../lib/notifications'
 import { supabase } from '../lib/supabase'
-import { useLang } from '../lib/i18n'
+import { useLang, dateLocale } from '../lib/i18n'
 
 const ISSUE_TYPES = ['electrical', 'mechanical', 'fault_code', 'performance', 'commissioning', 'noise', 'connectivity', 'other']
 const STATUS_STYLE = {
@@ -12,7 +12,7 @@ const STATUS_STYLE = {
 }
 
 function formatDate(iso, lang) {
-  return new Date(iso).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+  return new Date(iso).toLocaleString(dateLocale(lang), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 }
 function Badge({ value }) {
   const { t } = useLang()
@@ -270,7 +270,7 @@ export default function UserTicketsPage({ session }) {
                         {isUser ? t('tix.you') : 'Octopus Energy'}
                       </p>
                       <p className={`text-sm leading-relaxed ${isUser ? 'text-white' : 'text-brand-navy'}`}>
-                        {lang === 'en' ? (msg.message_en || msg.message_fr) : (msg.message_fr || msg.message_en)}
+                        {lang === 'fr' ? (msg.message_fr || msg.message_en) : isUser ? (msg.message_fr || msg.message_en) : (msg.message_en || msg.message_fr)}
                       </p>
                       <p className={`text-xs mt-1.5 ${isUser ? 'text-white/50' : 'text-gray-400'}`}>{when(msg.created_at)}</p>
                     </div>

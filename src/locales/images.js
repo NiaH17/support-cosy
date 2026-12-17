@@ -8,4 +8,8 @@ export default {
     'img.close': 'Close',
     'img.reference': 'Reference images',
   },
+  it: {
+    'img.close': 'Chiudi',
+    'img.reference': 'Immagini di riferimento',
+  },
 }

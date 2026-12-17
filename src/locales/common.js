@@ -10,4 +10,9 @@ export default {
     'common.password': 'Password',
     'common.language': 'Language',
   },
+  it: {
+    'common.signOut': 'Esci',
+    'common.password': 'Password',
+    'common.language': 'Lingua',
+  },
 }

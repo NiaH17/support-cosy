@@ -186,7 +186,7 @@ export default function InstallRegisterPage({ session }) {
     <label key={c.key} className="flex items-start gap-3 py-2 cursor-pointer">
       <input type="checkbox" className="mt-0.5 w-5 h-5 rounded border-gray-300 accent-[#5840FF] flex-shrink-0"
         checked={checks[c.key]} onChange={e => setChecks(s => ({ ...s, [c.key]: e.target.checked }))} />
-      <span className="text-sm text-gray-700 leading-snug">{c[lang]}</span>
+      <span className="text-sm text-gray-700 leading-snug">{c[lang] || c.fr}</span>
     </label>
   )
 
@@ -254,14 +254,14 @@ export default function InstallRegisterPage({ session }) {
           <SectionTitle n={2}>{t('reg.s2')}</SectionTitle>
           <div className="divide-y divide-gray-100">{pre.map(checkRow)}</div>
           {PHOTOS.filter(p => p.section === 'pre').map(p => (
-            <PhotoField key={p.key} label={p[lang]} required={p.required !== false} value={photos[p.key]} onChange={v => setPhotos(s => ({ ...s, [p.key]: v }))} />
+            <PhotoField key={p.key} label={p[lang] || p.fr} required={p.required !== false} value={photos[p.key]} onChange={v => setPhotos(s => ({ ...s, [p.key]: v }))} />
           ))}
         </div>
 
         <div className="card space-y-4">
           <SectionTitle n={3}>{t('reg.s3')}</SectionTitle>
           {PHOTOS.filter(p => p.section === 'elec').map(p => (
-            <PhotoField key={p.key} label={p[lang]} required={p.required !== false} value={photos[p.key]} onChange={v => setPhotos(s => ({ ...s, [p.key]: v }))} />
+            <PhotoField key={p.key} label={p[lang] || p.fr} required={p.required !== false} value={photos[p.key]} onChange={v => setPhotos(s => ({ ...s, [p.key]: v }))} />
           ))}
         </div>
 
@@ -275,7 +275,7 @@ export default function InstallRegisterPage({ session }) {
           <label className="flex items-start gap-3 cursor-pointer">
             <input type="checkbox" className="mt-0.5 w-5 h-5 rounded border-gray-300 accent-[#5840FF] flex-shrink-0"
               checked={declared} onChange={e => setDeclared(e.target.checked)} />
-            <span className="text-sm text-gray-700 leading-snug">{DECLARATION[lang]}</span>
+            <span className="text-sm text-gray-700 leading-snug">{DECLARATION[lang] || DECLARATION.fr}</span>
           </label>
           <SignaturePad label={t('reg.sigEngineer')} onChange={setEngSig} />
           <div><label className="form-label">{t('reg.date')}</label>

@@ -4,7 +4,12 @@ import { createContext, useContext, useState, useEffect, useCallback } from 'rea
 export const LANGUAGES = [
   { code: 'fr', label: 'Français' },
   { code: 'en', label: 'English' },
+  { code: 'it', label: 'Italiano' },
 ]
+
+// Locale tags for dates and numbers
+const DATE_LOCALES = { fr: 'fr-FR', en: 'en-GB', it: 'it-IT' }
+export const dateLocale = lang => DATE_LOCALES[lang] || 'fr-FR'
 
 const DEFAULT_LANG = 'fr'
 const STORAGE_KEY = 'lang'

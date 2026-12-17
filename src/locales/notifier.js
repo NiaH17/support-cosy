@@ -10,4 +10,9 @@ export default {
     'notif.view': 'View',
     'notif.more': '+{n} more',
   },
+  it: {
+    'notif.replied': 'Octopus Energy ha risposto',
+    'notif.view': 'Vedi',
+    'notif.more': '+{n} altro/i',
+  },
 }

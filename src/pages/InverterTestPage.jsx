@@ -87,7 +87,49 @@ const STEPS_EN = [
     ],
   },
 ]
-const STEPS_BY_LANG = { fr: STEPS_FR, en: STEPS_EN }
+const STEPS_IT = [
+  {
+    number: 1,
+    title: "Verifica dell'alimentazione dell'inverter",
+    objective: "Confermare la corretta tensione di alimentazione dell'inverter e la sua uscita verso l'induttore.",
+    instructions: [
+      "Con l'unità sotto tensione e tutti i pannelli rimossi, impostare il multimetro sulla tensione CA.",
+      "Misurare la tensione di alimentazione in ingresso all'inverter.",
+      <span key="a">Valore atteso: <strong>230 V CA.</strong></span>,
+      "Misurare la tensione di uscita dell'inverter verso l'induttore: impostare il multimetro sulla tensione CC.",
+      "Misurare tra ogni cavo dell'induttore e la terra, uno alla volta.",
+      <span key="b">I valori devono essere <strong>bilanciati su ogni cavo.</strong></span>,
+      "Se i valori di alimentazione o di uscita non sono conformi, controllare il cablaggio e i collegamenti tra la scheda CA e l'inverter.",
+    ],
+  },
+  {
+    number: 2,
+    title: "Verifica dell'uscita verso il compressore",
+    objective: "Verificare che l'inverter fornisca la corretta tensione di standby al compressore.",
+    instructions: [
+      "Con l'unità sotto tensione e senza richiesta, misurare la tensione ai morsetti di uscita dell'inverter verso il compressore.",
+      'Misurare la tensione fase-terra su tutte e tre le fasi del compressore (L1, L2 e L3).',
+      'Le tre fasi devono dare valori simili.',
+      "Una tensione assente o errata può indicare un inverter guasto o un segnale / comando errato.",
+    ],
+  },
+  {
+    number: 3,
+    title: "Test degli avvolgimenti dell'induttore",
+    objective: null,
+    instructions: [
+      "Isolare l'unità dalla rete con il sezionatore e attendere 60 secondi.",
+      'Impostare il multimetro su Ω (ohm).',
+      'Misurare la resistenza tra ogni cavo e la terra (E).',
+      <span key="c">Valori attesi:<br />
+        <span className="ml-4 block mt-1">• Cosy 6 — <strong>0,4–0,6 Ω</strong></span>
+        <span className="ml-4 block">• Cosy 9 — <strong>0,4–0,6 Ω</strong></span>
+        <span className="ml-4 block">• Cosy 12 — <strong>nessun induttore montato</strong></span>
+      </span>,
+    ],
+  },
+]
+const STEPS_BY_LANG = { fr: STEPS_FR, en: STEPS_EN, it: STEPS_IT }
 
 export default function InverterTestPage() {
   const navigate = useNavigate()

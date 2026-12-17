@@ -17,4 +17,12 @@ export const POD_RESET_STEPS_EN = [
   'Wait for the pod\'s red LED to stop flashing (this can take around 15 seconds). The LED then turns purple and flashes.',
   'Re-pair the pod following the procedure described in "Pairing pods".',
 ]
+export const POD_RESET_STEPS_IT = [
+  'Vai alla pagina «Pod» in modalità installatore AP ed elimina tutti i pod (i pulsanti di eliminazione sono all\'estrema destra; potrebbe essere necessario scorrere la pagina in orizzontale per vederli).',
+  'Reimposta tutti i pod che non lampeggiano in viola, come descritto nei passaggi seguenti.',
+  'Rimuovi le batterie dal pod.',
+  'Tieni premuto il pulsante boost e reinserisci le batterie (continuando a tenere premuto il pulsante boost).',
+  'Attendi che il LED rosso del pod smetta di lampeggiare (può richiedere circa 15 secondi). Il LED diventa poi viola e lampeggia.',
+  'Riassocia il pod seguendo la procedura descritta in «Associazione dei pod».',
+]
 export const POD_RESET_STEPS = POD_RESET_STEPS_FR

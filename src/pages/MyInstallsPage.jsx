@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import InstallDetail from '../components/InstallDetail'
 import { anonCall } from '../lib/device'
-import { useLang } from '../lib/i18n'
+import { useLang, dateLocale } from '../lib/i18n'
 
 export default function MyInstallsPage({ session }) {
   const navigate = useNavigate()
@@ -64,7 +64,7 @@ export default function MyInstallsPage({ session }) {
                 className="w-full bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-4 text-left active:bg-gray-50">
                 <div className="flex items-start justify-between gap-2 mb-1">
                   <p className="font-semibold text-sm text-brand-navy">{i.model} — {i.outdoor_serial}</p>
-                  <span className="text-xs text-gray-400 flex-shrink-0">{new Date(i.install_date).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB')}</span>
+                  <span className="text-xs text-gray-400 flex-shrink-0">{new Date(i.install_date).toLocaleDateString(dateLocale(lang))}</span>
                 </div>
                 <p className="text-xs text-gray-500 line-clamp-2 whitespace-pre-line">{i.address}</p>
                 {!anon && i.user_id !== session.user.id && i.lead_engineer && <p className="text-xs text-brand-purple mt-1">{t('installs.by', { name: i.lead_engineer })}</p>}

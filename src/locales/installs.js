@@ -18,4 +18,13 @@ export default {
     'installs.by': 'By {name}',
     'installs.unchecked': '{n} check(s) not ticked',
   },
+  it: {
+    'installs.title': 'Le mie installazioni',
+    'installs.one': 'Installazione',
+    'installs.anonNote': 'Senza accesso, le tue installazioni si ritrovano solo su questo dispositivo.',
+    'installs.none': 'Nessuna installazione registrata.',
+    'installs.register': "Registra un'installazione",
+    'installs.by': 'Di {name}',
+    'installs.unchecked': '{n} controllo/i non spuntato/i',
+  },
 }

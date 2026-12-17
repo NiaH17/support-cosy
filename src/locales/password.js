@@ -24,4 +24,16 @@ export default {
     'password.saving': 'Saving…',
     'password.save': 'Save',
   },
+  it: {
+    'password.title': 'Cambia la mia password',
+    'password.tooShort': 'La password deve contenere almeno 8 caratteri.',
+    'password.mismatch': 'Le due password non corrispondono.',
+    'password.done': 'Password modificata',
+    'password.doneSub': 'Usala al tuo prossimo accesso.',
+    'password.home': 'Torna alla home',
+    'password.new': 'Nuova password',
+    'password.confirm': 'Conferma la password',
+    'password.saving': 'Salvataggio…',
+    'password.save': 'Salva',
+  },
 }

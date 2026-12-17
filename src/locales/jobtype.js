@@ -18,4 +18,13 @@ export default {
     'jobtype.aftercareSub': 'Follow-up on an existing installation',
     'jobtype.soon': 'Coming soon',
   },
+  it: {
+    'jobtype.title': 'Registra un intervento',
+    'jobtype.choose': 'Scegli il tipo di intervento',
+    'jobtype.install': "Registra un'installazione",
+    'jobtype.installSub': 'Registro del produttore: numeri di serie, foto, firme',
+    'jobtype.aftercare': 'Registra un intervento post-vendita',
+    'jobtype.aftercareSub': "Seguito di un'installazione esistente",
+    'jobtype.soon': 'Disponibile a breve',
+  },
 }
