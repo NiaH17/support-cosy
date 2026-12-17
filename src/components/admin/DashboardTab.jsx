@@ -30,7 +30,7 @@ const sortValue = (r, col) => {
   }
 }
 
-function Row({ r }) {
+function Row({ r, onAudit }) {
   const a = r.audit
   const s = r.sum
   const edge = !a ? 'bg-gray-300' : s.overdue > 0 ? 'bg-red-500' : s.hasOutstanding ? 'bg-orange-400' : 'bg-green-500'
@@ -46,7 +46,7 @@ function Row({ r }) {
       <td className="px-3 py-2.5 text-gray-700 whitespace-nowrap">{r.company}</td>
       <td className="px-3 py-2.5 text-gray-700 whitespace-nowrap">{r.install ? fmtDate(r.install.created_at) : dash}</td>
       <td className="px-3 py-2.5 whitespace-nowrap">
-        {a ? <><p className="text-gray-700">{fmtDate(a.audit_date)}</p><p className="text-gray-400">{a.auditor}</p></> : <span className="text-gray-400">Not yet</span>}
+        {a ? <><p className="text-gray-700">{fmtDate(a.audit_date)}</p><p className="text-gray-400">{a.auditor}</p></> : (r.install && onAudit ? <button type="button" onClick={() => onAudit(r.install.id)} className="text-brand-purple font-semibold underline underline-offset-2">Audit now</button> : <span className="text-gray-400">Not yet</span>)}
       </td>
       <td className="px-3 py-2.5 whitespace-nowrap">
         {a ? <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${OUTCOMES[a.outcome]?.badge || 'bg-gray-100 text-gray-700'}`}>{OUTCOMES[a.outcome]?.label || a.outcome}</span> : dash}
@@ -67,7 +67,7 @@ function Row({ r }) {
 }
 
 // Pure view (also used for testing): takes the rows, owns only the filters and sorting.
-export function DashboardView({ rows, initialStage = 'all' }) {
+export function DashboardView({ rows, initialStage = 'all', onAudit }) {
   const [stage, setStage] = useState(initialStage)
   const [outcome, setOutcome] = useState('all')
   const [company, setCompany] = useState('all')
@@ -132,7 +132,7 @@ export function DashboardView({ rows, initialStage = 'all' }) {
                 ))}
               </tr>
             </thead>
-            <tbody>{filtered.map(r => <Row key={r.key} r={r} />)}</tbody>
+            <tbody>{filtered.map(r => <Row key={r.key} r={r} onAudit={onAudit} />)}</tbody>
           </table>
         </div>
       )}
@@ -141,7 +141,7 @@ export function DashboardView({ rows, initialStage = 'all' }) {
   )
 }
 
-export default function DashboardTab() {
+export default function DashboardTab({ onAudit }) {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -163,7 +163,7 @@ export default function DashboardTab() {
   return (
     <>
       {error && <p className="text-xs text-red-600 mb-2">Could not load everything: {error}</p>}
-      <DashboardView rows={rows} />
+      <DashboardView rows={rows} onAudit={onAudit} />
     </>
   )
 }

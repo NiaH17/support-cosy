@@ -5,6 +5,7 @@ import ReportingTab from '../components/admin/ReportingTab'
 import InstallationsTab from '../components/admin/InstallationsTab'
 import UsersTab from '../components/admin/UsersTab'
 import DashboardTab from '../components/admin/DashboardTab'
+import AuditsTab from '../components/admin/AuditsTab'
 import TabErrorBoundary from '../components/admin/TabErrorBoundary'
 import { supabase } from '../lib/supabase'
 import { isUkAdmin } from '../lib/roles'
@@ -102,6 +103,7 @@ export default function AdminPage({ session }) {
   const [filter, setFilter] = useState('open')
   const ukAdmin = isUkAdmin(session) // UK support cannot see the Users or Reports tabs
   const [view, setView] = useState('tickets')
+  const [auditInstall, setAuditInstall] = useState(null)
   const [detailTab, setDetailTab] = useState('details')
   const [triage, setTriage] = useState({ part_needed: null, part_details: '', kraken_account: '', confirmed_issue: '' })
   const [triageSaving, setTriageSaving] = useState(false)
@@ -305,7 +307,7 @@ export default function AdminPage({ session }) {
             <span className="ml-auto text-white/40 text-sm">{requests.length} requests</span>
           </div>
           <div className="flex gap-1 p-1 rounded-xl bg-white/10 mb-3">
-            {[['tickets', 'Tickets'], ['installs', 'Installs'], ['dashboard', 'Dashboard'], ['users', 'Users'], ['reports', 'Reports']].filter(([val]) => ukAdmin || (val !== 'users' && val !== 'reports')).map(([val, label]) => (
+            {[['tickets', 'Tickets'], ['installs', 'Installs'], ['dashboard', 'Dashboard'], ['audits', 'Audits'], ['users', 'Users'], ['reports', 'Reports']].filter(([val]) => ukAdmin || (val !== 'users' && val !== 'reports')).map(([val, label]) => (
               <button key={val} onClick={() => setView(val)}
                 className={`flex-1 text-xs font-semibold py-1.5 rounded-lg transition-colors ${view === val ? 'bg-white text-brand-navy' : 'text-white/70'}`}>
                 {label}
@@ -332,7 +334,9 @@ export default function AdminPage({ session }) {
           ) : view === 'installs' ? (
             <InstallationsTab />
           ) : view === 'dashboard' ? (
-            <TabErrorBoundary><DashboardTab /></TabErrorBoundary>
+            <TabErrorBoundary><DashboardTab onAudit={id => { setAuditInstall(id); setView('audits') }} /></TabErrorBoundary>
+          ) : view === 'audits' ? (
+            <TabErrorBoundary><AuditsTab session={session} startInstallId={auditInstall} onStarted={() => setAuditInstall(null)} /></TabErrorBoundary>
           ) : view === 'users' && ukAdmin ? (
             <UsersTab currentUserId={session.user.id} />
           ) : loading ? (
