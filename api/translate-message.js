@@ -3,6 +3,7 @@
 import { supabase, getCaller } from './_auth.js'
 import { notifySlack, clip, APP_URL } from './_slack.js'
 import { sendPush } from './_push.js'
+import { PARTNER_LANGS, partnerLang } from './_lang.js'
 
 const MAX_LEN = 4000
 
@@ -28,7 +29,7 @@ export default async function handler(req, res) {
     const caller = await getCaller(req)
     if (!caller) return res.status(401).json({ error: 'Not authenticated' })
 
-    const { request_id, message, is_internal } = req.body || {}
+    const { request_id, message, is_internal, lang } = req.body || {}
     if (!request_id || !message || typeof message !== 'string') {
       return res.status(400).json({ error: 'Missing required fields' })
     }
@@ -62,8 +63,10 @@ export default async function handler(req, res) {
     if (internal) {
       message_en = message
     } else if (sender === 'user') {
+      // message_fr holds the partner's original text (French, English or Italian); message_en is what the UK team reads
+      const src = PARTNER_LANGS[partnerLang(lang)]
       message_fr = message
-      message_en = await translate(message, 'FR', 'EN-GB') || message
+      message_en = src === 'EN' ? message : (await translate(message, src, 'EN-GB') || message)
     } else {
       message_en = message
       message_fr = await translate(message, 'EN', 'FR') || message

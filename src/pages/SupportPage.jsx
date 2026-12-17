@@ -37,7 +37,7 @@ const URGENCY_LEVELS = [
 
 export default function SupportPage({ session }) {
   const navigate = useNavigate()
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const faultLabel = code => { const i = FAULT_CODES.indexOf(code); return i >= 0 ? t('fault.' + i) : code }
   const fileInputRef = useRef(null)
   const [faultOpen, setFaultOpen] = useState(false)
@@ -111,6 +111,7 @@ export default function SupportPage({ session }) {
       user_email: session?.user?.email,
       user_name: session?.user?.user_metadata?.full_name || session?.user?.email,
       photo_count: photos.length,
+      lang,
     }
 
     try {

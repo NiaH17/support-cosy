@@ -124,7 +124,7 @@ export default function UserTicketsPage({ session }) {
       const res = await fetch('/api/translate-message', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}` },
-        body: JSON.stringify({ request_id: selected.id, message: replyText.trim(), sender: 'user', is_internal: false }),
+        body: JSON.stringify({ request_id: selected.id, message: replyText.trim(), sender: 'user', is_internal: false, lang }),
       })
       if (res.ok) {
         const { message } = await res.json()
