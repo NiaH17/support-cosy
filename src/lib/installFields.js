@@ -52,6 +52,57 @@ export const PHOTOS = [
   { section: 'elec', key: 'contactor',              fr: 'Photo du contacteur, le cas échéant (facultatif)', en: 'Photo of the contactor, if applicable (optional)', required: false },
 ]
 
+
+// ── Italian text ──────────────────────────────────────────────────────────────
+// Added by key so the French/English definitions above stay as they are. A missing key falls back to French.
+
+const IT_CHECKS_V1 = {
+  clearances: "Distanze minime verificate intorno all'unità esterna (flusso d'aria libero)",
+  secured: 'Unità fissata e in piano',
+  insulation: 'Tubazioni esterne isolate con isolante a tenuta di vapore, resistente ai raggi UV e agli agenti atmosferici',
+  condensate: 'Scarico della condensa collegato a un pozzetto / tombino con protezione antigelo',
+  flushed: "Circuito primario lavato e filtro magnetico in linea pulito",
+  hub_online: 'Cosy Hub connesso alla rete domestica e online',
+  weather_comp: 'Setpoint della compensazione climatica impostati',
+  app_connected: "Proprietario connesso all'app Cosy",
+  app_understood: "Il proprietario comprende il funzionamento tramite l'app",
+}
+const IT_PHOTOS_V1 = {
+  unit_area: "Foto dell'unità e dell'area circostante",
+  cylinder: 'Foto della posizione del bollitore e dei comandi',
+  prv: 'Foto della valvola di sicurezza (PRV)',
+  dist_board: 'Foto del/dei quadri di distribuzione e di tutti gli interruttori',
+  hub_wiring: 'Foto del cablaggio all\'interno del Cosy Hub',
+  unit_terminations: "Foto dei collegamenti elettrici all'interno dell'unità Cosy",
+}
+const IT_CHECKS = {
+  clearances: "Distanze minime rispettate intorno all'unità esterna",
+  secured: 'Unità fissata e in piano',
+  insulation: 'Tubazioni esterne e interne isolate',
+  condensate: 'Scarico della condensa collegato correttamente',
+  rcd_type_b: 'Interruttore differenziale di tipo B installato',
+  flushed: 'Circuito primario lavato e filtro magnetico in linea pulito',
+  hub_online: 'Cosy Hub connesso alla rete domestica e online',
+  water_law: "Normativa sull'acqua rispettata",
+  app_connected: "Proprietario connesso all'app Cosy",
+  app_understood: "Il proprietario comprende il funzionamento tramite l'applicazione",
+}
+const IT_PHOTOS = {
+  unit_area: "Foto dell'unità e dell'area circostante",
+  cylinder: "Foto della posizione del bollitore e dell'area circostante",
+  pipework: 'Foto delle tubazioni circostanti',
+  prv: 'Foto della valvola di sicurezza (PRV)',
+  condensate_termination: 'Foto dello scarico della condensa',
+  supply_breaker: "Foto dell'interruttore e del differenziale di alimentazione del Cosy",
+  hub_breaker: "Foto dell'interruttore e del differenziale di alimentazione del Cosy Hub",
+  hub_wiring: 'Foto del cablaggio del Cosy Hub',
+  supply_modbus: "Foto dell'alimentazione principale e del cablaggio Modbus del Cosy",
+  contactor: 'Foto del contattore, se presente (facoltativo)',
+}
+const attachIt = (list, map) => list.forEach(x => { if (map[x.key]) x.it = map[x.key] })
+attachIt(CHECKS_V1, IT_CHECKS_V1); attachIt(PHOTOS_V1, IT_PHOTOS_V1)
+attachIt(CHECKS, IT_CHECKS); attachIt(PHOTOS, IT_PHOTOS)
+
 // Which definition an install was registered with
 export const fieldsFor = install =>
   (install?.form_version || 1) >= 2 ? { CHECKS, PHOTOS } : { CHECKS: CHECKS_V1, PHOTOS: PHOTOS_V1 }
@@ -59,6 +110,7 @@ export const fieldsFor = install =>
 export const DECLARATION = {
   fr: "Les soussignés confirment que le système a été installé et mis en service conformément aux spécifications techniques du fabricant.",
   en: 'The undersigned confirm the system has been installed and commissioned in accordance with manufacturer technical specifications.',
+  it: "I sottoscritti confermano che il sistema è stato installato e messo in servizio in conformità alle specifiche tecniche del produttore.",
 }
 
 export const MAX_PHOTOS_PER_ITEM = 3

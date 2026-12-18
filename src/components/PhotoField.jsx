@@ -1,8 +1,10 @@
+import { useLang } from '../lib/i18n'
 import { useRef } from 'react'
 import { MAX_PHOTOS_PER_ITEM } from '../lib/installFields'
 
 // value: array of { file, preview }. Several photos allowed per item.
 export default function PhotoField({ label, value, onChange, required }) {
+  const { t } = useLang()
   const inputRef = useRef(null)
 
   function handleFiles(e) {
@@ -35,7 +37,7 @@ export default function PhotoField({ label, value, onChange, required }) {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
-            <span className="text-brand-purple/60 text-[11px] font-medium">Ajouter</span>
+            <span className="text-brand-purple/60 text-[11px] font-medium">{t('comp.add')}</span>
           </button>
         )}
       </div>

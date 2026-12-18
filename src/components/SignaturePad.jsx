@@ -1,7 +1,9 @@
+import { useLang } from '../lib/i18n'
 import { useEffect, useRef, useState } from 'react'
 
 // Dependency-free signature pad. onChange receives a PNG Blob, or null when cleared.
 export default function SignaturePad({ label, onChange }) {
+  const { t } = useLang()
   const canvasRef = useRef(null)
   const drawing = useRef(false)
   const [empty, setEmpty] = useState(true)
@@ -60,11 +62,11 @@ export default function SignaturePad({ label, onChange }) {
       <div className="relative border-2 border-gray-200 rounded-2xl overflow-hidden bg-white">
         <canvas ref={canvasRef} className="w-full block" style={{ height: 120, touchAction: 'none' }}
           onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onPointerLeave={end} />
-        {empty && <p className="absolute inset-0 flex items-center justify-center text-gray-300 text-sm pointer-events-none">Signer ici</p>}
+        {empty && <p className="absolute inset-0 flex items-center justify-center text-gray-300 text-sm pointer-events-none">{t('comp.signHere')}</p>}
         {!empty && (
           <button type="button" onClick={clear}
             className="absolute top-2 right-2 bg-white/90 rounded-full px-2 py-1 text-xs text-gray-500 shadow border border-gray-200">
-            Effacer
+            {t('comp.clear')}
           </button>
         )}
       </div>
