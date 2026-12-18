@@ -270,7 +270,7 @@ export default function UserTicketsPage({ session }) {
                         {isUser ? t('tix.you') : 'Octopus Energy'}
                       </p>
                       <p className={`text-sm leading-relaxed ${isUser ? 'text-white' : 'text-brand-navy'}`}>
-                        {lang === 'fr' ? (msg.message_fr || msg.message_en) : isUser ? (msg.message_fr || msg.message_en) : (msg.message_en || msg.message_fr)}
+                        {isUser || lang === (selected.lang || 'fr') ? (msg.message_fr || msg.message_en) : (msg.message_en || msg.message_fr)}
                       </p>
                       <p className={`text-xs mt-1.5 ${isUser ? 'text-white/50' : 'text-gray-400'}`}>{when(msg.created_at)}</p>
                     </div>

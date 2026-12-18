@@ -68,6 +68,7 @@ export default async function handler(req, res) {
       fault_code: payload.fault_code || null,
       urgency: ['low', 'medium', 'high'].includes(payload.urgency) ? payload.urgency : 'medium',
       contact_phone: payload.contact_phone || null,
+      lang: partnerLang(payload.lang),
       description_fr: payload.description,
       description_en: descriptionEn,
       status: 'open',
