@@ -18,8 +18,8 @@ export default function InstallDetail({ install, lang = 'fr', autoPrint = false,
         indoor: 'Hot water cylinder serial', hub: 'Cosy Hub EUI', customer: 'Customer name', kraken: 'Kraken account number', pump: 'Secondary pump installed', yesWord: 'Yes', noWord: 'No', by: 'Submitted by', on: 'Submitted',
         eng: 'Commissioning engineer', cust: 'Customer', print: 'Download PDF copy', printHint: 'In the window that opens, choose "Save as PDF".', title: 'Cosy installation registration', yes: 'Done', no: 'Not ticked', decl: 'Declaration accepted' },
     it: { job: 'Cantiere e apparecchiatura', checks: 'Controlli', photos: 'Foto', sign: 'Firme', date: 'Data', address: 'Indirizzo',
-        lead: 'Ingegnere della messa in servizio', partner: 'Azienda', model: 'Modello', outdoor: 'N. di serie unità esterna',
-        indoor: "N. di serie del bollitore dell'acqua calda", hub: 'EUI del Cosy Hub', customer: 'Nome del cliente', kraken: 'N. di conto Kraken', pump: 'Pompa secondaria installata', yesWord: 'Sì', noWord: 'No', by: 'Inviato da', on: 'Inviato il',
+        lead: 'Ingegnere della messa in servizio', partner: 'Azienda', model: 'Modello', outdoor: 'Numero di serie unità esterna',
+        indoor: "Numero di serie del bollitore dell'acqua calda", hub: 'EUI del Cosy Hub', customer: 'Nome del cliente', kraken: 'Numero di conto Kraken', pump: 'Pompa secondaria installata', yesWord: 'Sì', noWord: 'No', by: 'Inviato da', on: 'Inviato il',
         eng: 'Ingegnere della messa in servizio', cust: 'Cliente', print: 'Scarica la copia (PDF)', printHint: 'Nella finestra che si apre, scegli «Salva come PDF».', title: 'Registrazione di installazione Cosy', yes: 'Fatto', no: 'Non spuntato', decl: 'Dichiarazione accettata' },
   }
   const L = LS[lang] || LS.fr
