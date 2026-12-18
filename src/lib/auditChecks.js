@@ -1,4 +1,5 @@
 // The 16 fixed audit checks, their French wording, and how each answer scores.
+// Check ids are stable keys in saved audits (id 17 sits after 7); show the position with checkNo().
 // Answers: 'yes' | 'no' | 'unable'. Severity: 'pass' | 'advisory' | 'fail' | 'safety_fail'.
 const std = { yes: 'pass', no: 'fail', unable: 'fail' }
 const adv = { yes: 'pass', no: 'advisory', unable: 'advisory' }
@@ -24,8 +25,11 @@ export const CHECKS = [
     en: 'Is primary pipework adequately insulated?',
     fr: 'Les tuyauteries primaires sont-elles correctement isolées ?' },
   { id: 7,  group: 'Electrical installation', fr_group: 'Installation électrique', map: std,
-    en: 'Have the correct protective devices been installed? (RCBOs, MCBs, RCDs, SPDs etc.)',
-    fr: 'Les dispositifs de protection appropriés sont-ils installés (disjoncteurs différentiels, disjoncteurs, DDR, parafoudres, etc.) ?' },
+    en: 'Has the Cosy supply got the correct Type B RCD/MCB installed?',
+    fr: 'L’alimentation du Cosy est-elle équipée du DDR / disjoncteur de type B approprié ?' },
+  { id: 17, group: 'Electrical installation', fr_group: 'Installation électrique', map: std,
+    en: 'Has the Cosy hub supply got the correct Type A RCD installed?',
+    fr: 'L’alimentation du Cosy Hub est-elle équipée du DDR de type A approprié ?' },
   { id: 8,  group: 'Electrical installation', fr_group: 'Installation électrique', map: std,
     en: 'Has the main supply cable to the heat pump terminated correctly?',
     fr: 'Le câble d’alimentation principal de la pompe à chaleur est-il correctement raccordé ?' },
@@ -83,3 +87,5 @@ export function findingTerms(check, severity) {
   return { mandatory, days }
 }
 export const dueFrom = (dispatchedAt, days) => (dispatchedAt && days ? new Date(new Date(dispatchedAt).getTime() + days * 86400000).toISOString() : null)
+
+export const checkNo = id => CHECKS.findIndex(c => c.id === id) + 1

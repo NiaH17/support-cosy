@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { compressImage } from '../../lib/images'
 import { OUTCOMES, fmtDate } from '../../lib/audit'
-import { CHECKS, ANSWER_LABELS, SEV_LABELS, scoreAnswers, findingTerms, dueFrom } from '../../lib/auditChecks'
+import { CHECKS, checkNo, ANSWER_LABELS, SEV_LABELS, scoreAnswers, findingTerms, dueFrom } from '../../lib/auditChecks'
 
 const SEV_BADGE = OUTCOMES
 const SEV_ORDER = { safety_fail: 3, fail: 2, advisory: 1, pass: 0 }
@@ -122,7 +122,7 @@ function NewAudit({ session, installs, startInstallId, onCancel, onSaved }) {
     setErr('')
     if (!account.trim() || !auditor.trim()) return setErr('Account number and auditor are required.')
     if (!install && !manual.address.trim()) return setErr('No registered install matches this account number. Enter the address, or pick an install.')
-    if (!scored) return setErr('Answer all 16 checks.')
+    if (!scored) return setErr('Answer all checks.')
     setSaving(true)
     try {
       const { data: a, error: e1 } = await supabase.from('fr_audits').insert({
@@ -171,7 +171,7 @@ function NewAudit({ session, installs, startInstallId, onCancel, onSaved }) {
         </div>
       </div>
 
-      <p className="text-xs text-gray-500">{done} of 16 checks answered</p>
+      <p className="text-xs text-gray-500">{done} of {CHECKS.length} checks answered</p>
       {CHECKS.map(c => {
         const sev = c.map[answers[c.id]]
         const head = c.group !== lastGroup ? c.group : null; lastGroup = c.group
@@ -180,7 +180,7 @@ function NewAudit({ session, installs, startInstallId, onCancel, onSaved }) {
           <div key={c.id}>
             {head && <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400 mt-2 mb-1">{head}</h3>}
             <div className="bg-white rounded-2xl border border-gray-100 p-4">
-              <p className="text-sm font-semibold text-brand-navy">{c.id}. {c.en}</p>
+              <p className="text-sm font-semibold text-brand-navy">{checkNo(c.id)}. {c.en}</p>
               <div className="flex flex-wrap gap-2 mt-2">
                 {opts.map(o => (
                   <button key={o} type="button" onClick={() => setAnswers({ ...answers, [c.id]: o })}
@@ -291,7 +291,7 @@ function AuditDetail({ audit, session, reload, onBack }) {
           {audit.observations && <label className="block text-xs font-semibold text-gray-500">General observations (FR)<textarea className="input-field text-sm mt-1" rows={2} value={fr.obs} onChange={e => setFr({ ...fr, obs: e.target.value })} /></label>}
           {findings.map(f => (f.notes || f.resolution) && (
             <div key={f.id} className="border-t border-gray-100 pt-2">
-              <p className="text-xs font-semibold text-brand-navy">{f.check_no}. {CHECKS.find(c => c.id === f.check_no)?.fr}</p>
+              <p className="text-xs font-semibold text-brand-navy">{checkNo(f.check_no)}. {CHECKS.find(c => c.id === f.check_no)?.fr}</p>
               {f.notes && <><p className="text-[11px] text-gray-400 mt-1">EN: {f.notes}</p><textarea className="input-field text-sm" rows={2} value={fr.notes[f.id] || ''} onChange={e => setFr({ ...fr, notes: { ...fr.notes, [f.id]: e.target.value } })} /></>}
               {f.resolution && <><p className="text-[11px] text-gray-400 mt-1">Resolution EN: {f.resolution}</p><textarea className="input-field text-sm" rows={2} value={fr.res[f.id] || ''} onChange={e => setFr({ ...fr, res: { ...fr.res, [f.id]: e.target.value } })} /></>}
             </div>
@@ -305,7 +305,7 @@ function AuditDetail({ audit, session, reload, onBack }) {
       </details>
 
       <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400 pt-1">Findings ({findings.length})</h3>
-      {findings.length === 0 && <p className="text-sm text-green-700 bg-green-50 rounded-2xl p-4">All 16 checks passed. No rectifications needed.</p>}
+      {findings.length === 0 && <p className="text-sm text-green-700 bg-green-50 rounded-2xl p-4">All checks passed. No rectifications needed.</p>}
       {findings.map(f => <FindingCard key={f.id} f={f} audit={audit} session={session} reload={reload} />)}
 
       {audit.closed_at ? (
@@ -377,7 +377,7 @@ function FindingCard({ f, audit, session, reload }) {
           : !f.mandatory ? <Pill cls="bg-gray-100 text-gray-600">Advisory — non-mandatory</Pill> : null}
         {f.due_at && !f.rectified_at && <span className={`text-xs ml-auto font-semibold ${overdue ? 'text-red-600' : 'text-gray-500'}`}>{overdue ? 'Overdue — was due ' : f.mandatory ? 'Due ' : 'Target '}{new Date(f.due_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>}
       </div>
-      <p className="text-sm font-semibold text-brand-navy mt-2">{f.check_no}. {f.question}</p>
+      <p className="text-sm font-semibold text-brand-navy mt-2">{checkNo(f.check_no)}. {f.question}</p>
       {f.notes && <p className="text-sm text-gray-600 mt-1">{f.notes}</p>}
       {!exempt && (
         <div className="mt-3 space-y-2">
@@ -461,7 +461,7 @@ function AuditReport({ audit, findings, fr, onClose }) {
             const a = audit.answers?.[c.id], s = c.map[a]
             return (
               <tr key={c.id} className="border-b border-gray-200 align-top break-inside-avoid">
-                <td className="py-1.5 pr-2">{c.id}. {lang === 'en' ? c.en : c.fr}{lang === 'both' && <span className="block text-gray-500">{c.en}</span>}</td>
+                <td className="py-1.5 pr-2">{checkNo(c.id)}. {lang === 'en' ? c.en : c.fr}{lang === 'both' && <span className="block text-gray-500">{c.en}</span>}</td>
                 <td className="py-1.5 pr-2 whitespace-nowrap">{a ? (lang === 'en' ? ANSWER_LABELS[a].en : lang === 'fr' ? ANSWER_LABELS[a].fr : `${ANSWER_LABELS[a].fr} / ${ANSWER_LABELS[a].en}`) : '—'}</td>
                 <td className="py-1.5 font-semibold whitespace-nowrap">{s ? sev(s) : '—'}</td>
               </tr>
