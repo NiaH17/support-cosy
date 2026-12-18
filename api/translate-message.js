@@ -3,6 +3,7 @@
 import { supabase, getCaller } from './_auth.js'
 import { notifySlack, clip, APP_URL } from './_slack.js'
 import { sendPush } from './_push.js'
+import { PARTNER_LANGS, partnerLang } from './_lang.js'
 
 const MAX_LEN = 4000
 
@@ -28,7 +29,7 @@ export default async function handler(req, res) {
     const caller = await getCaller(req)
     if (!caller) return res.status(401).json({ error: 'Not authenticated' })
 
-    const { request_id, message, is_internal } = req.body || {}
+    const { request_id, message, is_internal, lang } = req.body || {}
     if (!request_id || !message || typeof message !== 'string') {
       return res.status(400).json({ error: 'Missing required fields' })
     }
@@ -37,16 +38,20 @@ export default async function handler(req, res) {
     const sender = caller.isStaff ? 'admin' : 'user'   // 'admin' = the UK team (UK admin or UK support)
     const internal = caller.isStaff && !!is_internal   // only UK staff can write internal notes
 
+    // Load the ticket: used for the access check and for the language of UK replies
+    const { data: ticket } = await supabase
+      .from('fr_support_requests')
+      .select('*')
+      .eq('id', request_id)
+      .maybeSingle()
+    if (!ticket) return res.status(404).json({ error: 'Not found' })
+
     // Non-admins may only post on their own tickets or their company's tickets
     if (!caller.isStaff) {
-      const { data: ticket } = await supabase
-        .from('fr_support_requests')
-        .select('id, user_id, company_id')
-        .eq('id', request_id)
-        .maybeSingle()
-      const allowed = ticket && (ticket.user_id === caller.user.id || (caller.companyId && ticket.company_id === caller.companyId))
+      const allowed = ticket.user_id === caller.user.id || (caller.companyId && ticket.company_id === caller.companyId)
       if (!allowed) return res.status(403).json({ error: 'Forbidden' })
     }
+    const ticketLang = partnerLang(ticket.lang)
 
     // Rate limit: 30 messages per caller per hour
     const since = new Date(Date.now() - 3600 * 1000).toISOString()
@@ -62,11 +67,14 @@ export default async function handler(req, res) {
     if (internal) {
       message_en = message
     } else if (sender === 'user') {
+      // message_fr holds the partner's original text (French, English or Italian); message_en is what the UK team reads
+      const src = PARTNER_LANGS[partnerLang(lang)]
       message_fr = message
-      message_en = await translate(message, 'FR', 'EN-GB') || message
+      message_en = src === 'EN' ? message : (await translate(message, src, 'EN-GB') || message)
     } else {
+      // UK reply: English for the team, translated into the ticket's language (stored in message_fr)
       message_en = message
-      message_fr = await translate(message, 'EN', 'FR') || message
+      message_fr = ticketLang === 'en' ? message : (await translate(message, 'EN', PARTNER_LANGS[ticketLang]) || message)
     }
 
     const { data, error } = await supabase

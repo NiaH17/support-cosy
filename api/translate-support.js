@@ -4,19 +4,21 @@
 import { supabase, getCaller } from './_auth.js'
 import { notifySlack, clip, APP_URL } from './_slack.js'
 import { sendPush } from './_push.js'
+import { PARTNER_LANGS, partnerLang } from './_lang.js'
 
 const MAX_DESC = 4000
 const MAX_PER_HOUR = 10
 
-async function translateToEnglish(text) {
+async function translateToEnglish(text, sourceLang = 'FR') {
   if (!text || !process.env.DEEPL_API_KEY) return null
+  if (sourceLang === 'EN') return text   // already English
   const res = await fetch('https://api-free.deepl.com/v2/translate', {
     method: 'POST',
     headers: {
       'Authorization': `DeepL-Auth-Key ${process.env.DEEPL_API_KEY}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ text: [text], source_lang: 'FR', target_lang: 'EN-GB' }),
+    body: JSON.stringify({ text: [text], source_lang: sourceLang, target_lang: 'EN-GB' }),
   })
   if (!res.ok) return null
   const data = await res.json()
@@ -45,7 +47,8 @@ export default async function handler(req, res) {
       .gte('created_at', since)
     if ((count || 0) >= MAX_PER_HOUR) return res.status(429).json({ error: 'Too many requests, try again later' })
 
-    const descriptionEn = await translateToEnglish(payload.description)
+    // description_fr holds the partner's original text (French, English or Italian); description_en is what the UK team reads
+    const descriptionEn = await translateToEnglish(payload.description, PARTNER_LANGS[partnerLang(payload.lang)])
 
     // Engineers belong to a company: their requests are shared with colleagues and labelled with the company name
     let companyName = null
@@ -65,6 +68,7 @@ export default async function handler(req, res) {
       fault_code: payload.fault_code || null,
       urgency: ['low', 'medium', 'high'].includes(payload.urgency) ? payload.urgency : 'medium',
       contact_phone: payload.contact_phone || null,
+      lang: partnerLang(payload.lang),
       description_fr: payload.description,
       description_en: descriptionEn,
       status: 'open',

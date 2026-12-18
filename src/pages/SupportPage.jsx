@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useLang } from '../lib/i18n'
 
 const ISSUE_TYPES = [
   { value: 'electrical', label: 'Problème électrique' },
@@ -36,6 +37,8 @@ const URGENCY_LEVELS = [
 
 export default function SupportPage({ session }) {
   const navigate = useNavigate()
+  const { t, lang } = useLang()
+  const faultLabel = code => { const i = FAULT_CODES.indexOf(code); return i >= 0 ? t('fault.' + i) : code }
   const fileInputRef = useRef(null)
   const [faultOpen, setFaultOpen] = useState(false)
   const [form, setForm] = useState({
@@ -95,7 +98,7 @@ export default function SupportPage({ session }) {
   async function handleSubmit(e) {
     e.preventDefault()
     if (!form.issue_type || !form.description.trim()) {
-      setError('Veuillez remplir tous les champs obligatoires.')
+      setError(t('sup.fillRequired'))
       return
     }
     setError('')
@@ -108,6 +111,7 @@ export default function SupportPage({ session }) {
       user_email: session?.user?.email,
       user_name: session?.user?.user_metadata?.full_name || session?.user?.email,
       photo_count: photos.length,
+      lang,
     }
 
     try {
@@ -116,7 +120,7 @@ export default function SupportPage({ session }) {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}` },
         body: JSON.stringify(payload),
       })
-      if (!res.ok) throw new Error('Erreur réseau')
+      if (!res.ok) throw new Error(t('sup.networkError'))
       const { id } = await res.json()
 
       if (photos.length > 0 && id) {
@@ -141,7 +145,7 @@ export default function SupportPage({ session }) {
         user_email: session?.user?.email,
       }).select().single()
 
-      if (dbErr) setError('Erreur lors de l\'envoi. Veuillez réessayer.')
+      if (dbErr) setError(t('sup.sendError'))
       else { if (photos.length > 0 && saved?.id) await uploadPhotos(saved.id); setSubmitted(true) }
     }
 
@@ -158,19 +162,19 @@ export default function SupportPage({ session }) {
             <button onClick={() => navigate('/')} className="text-white/70">
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
             </button>
-            <h1 className="text-white font-bold text-lg">Demande envoyée</h1>
+            <h1 className="text-white font-bold text-lg">{t('sup.sentTitle')}</h1>
           </div>
         </div>
         <div className="flex-1 flex flex-col items-center justify-center px-6 pb-12">
           <div className="w-20 h-20 rounded-full bg-green-100 flex items-center justify-center mb-5">
             <svg className="w-10 h-10 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
           </div>
-          <h2 className="text-xl font-bold text-brand-navy text-center mb-2">Demande transmise !</h2>
+          <h2 className="text-xl font-bold text-brand-navy text-center mb-2">{t('sup.sentHeading')}</h2>
           <p className="text-gray-500 text-center text-sm mb-8 max-w-xs leading-relaxed">
-            Votre demande a été envoyée à l'équipe technique Octopus Energy. Vous recevrez une réponse dans les meilleurs délais.
+            {t('sup.sentBody')}
           </p>
-          <button onClick={() => { setSubmitted(false); setPhotos([]); setForm(emptyForm) }} className="btn-secondary max-w-xs">Nouvelle demande</button>
-          <button onClick={() => navigate('/')} className="mt-3 text-sm text-brand-purple font-medium">Retour à l'accueil</button>
+          <button onClick={() => { setSubmitted(false); setPhotos([]); setForm(emptyForm) }} className="btn-secondary max-w-xs">{t('sup.newRequest')}</button>
+          <button onClick={() => navigate('/')} className="mt-3 text-sm text-brand-purple font-medium">{t('sup.home')}</button>
         </div>
       </div>
     )
@@ -184,8 +188,8 @@ export default function SupportPage({ session }) {
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
           </button>
           <div>
-            <h1 className="text-white font-bold text-lg">Demande d'assistance</h1>
-            <p className="text-white/60 text-xs mt-0.5">Réponse en anglais traduite automatiquement</p>
+            <h1 className="text-white font-bold text-lg">{t('sup.title')}</h1>
+            <p className="text-white/60 text-xs mt-0.5">{t('sup.subtitle')}</p>
           </div>
         </div>
       </div>
@@ -194,23 +198,23 @@ export default function SupportPage({ session }) {
 
         {/* Installation company */}
         <div>
-          <label className="form-label">Entreprise d'installation</label>
-          <input type="text" className={`input-field ${session?.user?.user_metadata?.company_name ? 'bg-gray-50' : ''}`} placeholder="Ex. Chauffage Dupont & Fils"
+          <label className="form-label">{t('sup.company')}</label>
+          <input type="text" className={`input-field ${session?.user?.user_metadata?.company_name ? 'bg-gray-50' : ''}`} placeholder={t('sup.companyPh')}
             readOnly={!!session?.user?.user_metadata?.company_name}
             value={form.installation_company} onChange={e => update('installation_company', e.target.value)} />
-          {session?.user?.email && <p className="text-xs text-gray-400 mt-1.5">Envoyée par {session.user.user_metadata?.full_name ? `${session.user.user_metadata.full_name} · ` : ''}{session.user.email}</p>}
+          {session?.user?.email && <p className="text-xs text-gray-400 mt-1.5">{t('sup.sentBy')} {session.user.user_metadata?.full_name ? `${session.user.user_metadata.full_name} · ` : ''}{session.user.email}</p>}
         </div>
 
         {/* Site address */}
         <div>
-          <label className="form-label">Adresse du chantier</label>
-          <input type="text" className="input-field" placeholder="Ex. 12 rue de la Paix, 75001 Paris"
+          <label className="form-label">{t('sup.address')}</label>
+          <input type="text" className="input-field" placeholder={t('sup.addressPh')}
             value={form.site_address} onChange={e => update('site_address', e.target.value)} />
         </div>
 
         {/* Issue type */}
         <div>
-          <label className="form-label">Type de problème <span className="text-red-500">*</span></label>
+          <label className="form-label">{t('sup.issueType')} <span className="text-red-500">*</span></label>
           <div className="grid grid-cols-2 gap-2 mt-1">
             {ISSUE_TYPES.map(it => (
               <button key={it.value} type="button" onClick={() => update('issue_type', it.value)}
@@ -219,7 +223,7 @@ export default function SupportPage({ session }) {
                     ? 'bg-brand-purple/10 border-brand-purple text-brand-purple'
                     : 'bg-white border-gray-200 text-gray-700'
                 }`}>
-                {it.label}
+                {t('issue.' + it.value)}
               </button>
             ))}
           </div>
@@ -227,15 +231,15 @@ export default function SupportPage({ session }) {
 
         {/* Fault codes — multi-select */}
         <div>
-          <label className="form-label">Code(s) défaut (si applicable)</label>
+          <label className="form-label">{t('sup.faultCodes')}</label>
 
           {/* Trigger button */}
           <button type="button" onClick={() => setFaultOpen(o => !o)}
             className="w-full input-field flex items-center justify-between text-left">
             <span className={form.fault_codes.length ? 'text-brand-navy' : 'text-gray-400'}>
               {form.fault_codes.length
-                ? `${form.fault_codes.length} code${form.fault_codes.length > 1 ? 's' : ''} sélectionné${form.fault_codes.length > 1 ? 's' : ''}`
-                : 'Sélectionner un ou plusieurs codes…'}
+                ? t('sup.codesSelected', { n: form.fault_codes.length })
+                : t('sup.selectCodes')}
             </span>
             <svg className={`w-4 h-4 text-gray-400 flex-shrink-0 transition-transform ${faultOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -245,7 +249,7 @@ export default function SupportPage({ session }) {
           {/* Dropdown list */}
           {faultOpen && (
             <div className="mt-1 bg-white border border-gray-200 rounded-2xl shadow-lg overflow-hidden">
-              {FAULT_CODES.map(code => {
+              {FAULT_CODES.map((code, idx) => {
                 const selected = form.fault_codes.includes(code)
                 return (
                   <button key={code} type="button" onClick={() => toggleFaultCode(code)}
@@ -257,13 +261,13 @@ export default function SupportPage({ session }) {
                         </svg>
                       )}
                     </div>
-                    <span className={selected ? 'text-brand-navy font-medium' : 'text-gray-700'}>{code}</span>
+                    <span className={selected ? 'text-brand-navy font-medium' : 'text-gray-700'}>{t('fault.' + idx)}</span>
                   </button>
                 )
               })}
               <button type="button" onClick={() => setFaultOpen(false)}
                 className="w-full py-2.5 text-sm text-brand-purple font-semibold border-t border-gray-100 bg-gray-50">
-                Fermer
+                {t('sup.close')}
               </button>
             </div>
           )}
@@ -273,7 +277,7 @@ export default function SupportPage({ session }) {
             <div className="flex flex-wrap gap-1.5 mt-2">
               {form.fault_codes.map(code => (
                 <span key={code} className="flex items-center gap-1 bg-brand-purple/10 text-brand-purple text-xs font-medium px-2.5 py-1 rounded-full">
-                  {code}
+                  {faultLabel(code)}
                   <button type="button" onClick={() => toggleFaultCode(code)} className="ml-0.5 opacity-60 hover:opacity-100">✕</button>
                 </span>
               ))}
@@ -283,7 +287,7 @@ export default function SupportPage({ session }) {
 
         {/* Urgency */}
         <div>
-          <label className="form-label">Urgence</label>
+          <label className="form-label">{t('sup.urgency')}</label>
           <div className="space-y-2 mt-1">
             {URGENCY_LEVELS.map(u => (
               <button key={u.value} type="button" onClick={() => update('urgency', u.value)}
@@ -292,8 +296,8 @@ export default function SupportPage({ session }) {
                 }`}>
                 <div className={`w-4 h-4 rounded-full border-2 flex-shrink-0 ${form.urgency === u.value ? 'border-current bg-current' : 'border-gray-300'}`} />
                 <div>
-                  <p className="font-semibold text-sm">{u.label}</p>
-                  <p className="text-xs opacity-70">{u.description}</p>
+                  <p className="font-semibold text-sm">{t('urg.' + u.value)}</p>
+                  <p className="text-xs opacity-70">{t('urg.' + u.value + 'Desc')}</p>
                 </div>
               </button>
             ))}
@@ -302,16 +306,16 @@ export default function SupportPage({ session }) {
 
         {/* Description */}
         <div>
-          <label className="form-label">Description du problème <span className="text-red-500">*</span></label>
+          <label className="form-label">{t('sup.description')} <span className="text-red-500">*</span></label>
           <textarea className="input-field resize-none" rows={5}
-            placeholder="Décrivez le problème en détail : symptômes observés, mesures déjà effectuées, conditions (météo, âge de l'installation, etc.)…"
+            placeholder={t('sup.descriptionPh')}
             value={form.description} onChange={e => update('description', e.target.value)} />
-          <p className="text-xs text-gray-400 mt-1">Votre message sera traduit automatiquement en anglais pour l'équipe UK.</p>
+          <p className="text-xs text-gray-400 mt-1">{t('sup.descriptionNote')}</p>
         </div>
 
         {/* Photos */}
         <div>
-          <label className="form-label">Photos (optionnel — max 5)</label>
+          <label className="form-label">{t('sup.photos')}</label>
           <input ref={fileInputRef} type="file" accept="image/*" multiple className="hidden" onChange={handlePhotoChange} />
           {photos.length > 0 && (
             <div className="flex gap-2 flex-wrap mb-3">
@@ -331,7 +335,7 @@ export default function SupportPage({ session }) {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
-              Ajouter des photos
+              {t('sup.addPhotos')}
             </button>
           )}
         </div>
@@ -339,12 +343,12 @@ export default function SupportPage({ session }) {
         {/* Contact */}
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="form-label">Téléphone</label>
+            <label className="form-label">{t('sup.phone')}</label>
             <input type="tel" className="input-field" placeholder="+33 6 12 34 56 78"
               value={form.contact_phone} onChange={e => update('contact_phone', e.target.value)} />
           </div>
           <div>
-            <label className="form-label">Email</label>
+            <label className="form-label">{t('sup.email')}</label>
             <input type="email" className="input-field" placeholder="vous@exemple.fr"
               value={form.contact_email} onChange={e => update('contact_email', e.target.value)} />
           </div>
@@ -353,7 +357,7 @@ export default function SupportPage({ session }) {
         {error && <p className="text-sm text-red-500 bg-red-50 rounded-xl px-4 py-3">{error}</p>}
 
         <button type="submit" className="btn-primary" disabled={submitting}>
-          {submitting ? 'Envoi en cours…' : `Envoyer la demande${photos.length > 0 ? ` (${photos.length} photo${photos.length > 1 ? 's' : ''})` : ''}`}
+          {submitting ? t('sup.sending') : photos.length > 0 ? t('sup.sendPhotos', { n: photos.length }) : t('sup.send')}
         </button>
       </form>
     </div>
